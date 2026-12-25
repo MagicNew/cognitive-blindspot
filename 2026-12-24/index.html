@@ -1,0 +1,487 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>多修一条路，为什么所有人都更慢了？</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --ink: #1c1b19;
+    --muted: #5e5a53;
+    --card: #fffdf9;
+    --line: #e3ddd2;
+    --accent: #1e4d78;
+    --propose: #1d4ed8;
+    --held: #0f6e56;
+    --reject: #b42318;
+    --final: #1e4d78;
+    --active: #f3e2b8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  main {
+    max-width: 430px;
+    margin: 0 auto;
+    padding: 20px 16px 48px;
+  }
+  .series { margin: 0 0 6px; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
+  h1 { margin: 0 0 12px; font-size: 24px; line-height: 1.35; font-weight: 700; }
+  h2 { margin: 28px 0 8px; font-size: 20px; line-height: 1.4; }
+  p { margin: 0 0 10px; }
+  .intro { color: #2c2a26; }
+  .demo {
+    margin-top: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 12px 16px;
+  }
+  .demo h2 { margin: 0 0 6px; }
+  .hint { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button {
+    font: inherit;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1px solid #cfc6b8;
+    background: #fff;
+    color: var(--ink);
+    padding: 8px 10px;
+  }
+  button:disabled { opacity: 0.4; }
+  .mode[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 650;
+  }
+  .board {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 72px 1fr;
+    gap: 0;
+    min-height: 240px;
+    margin: 4px 0 8px;
+  }
+  .col[data-side="left"] { grid-column: 1; }
+  .col[data-side="right"] { grid-column: 3; }
+  .col { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; z-index: 1; }
+  .col h3 { margin: 0 0 2px; font-size: 13px; color: var(--muted); font-weight: 650; text-align: center; }
+  .person {
+    background: #fff;
+    border: 1.5px solid #d9d1c4;
+    border-radius: 12px;
+    padding: 6px 8px 6px;
+    min-height: 60px;
+  }
+  .person.active { border-color: #c48a12; background: #fff8e8; box-shadow: 0 0 0 2px #f0d48a; }
+  .person .name { font-size: 20px; font-weight: 700; line-height: 1.2; }
+  .person .prefs { margin-top: 2px; font-size: 13px; color: var(--muted); letter-spacing: 0.02em; }
+  .person .tag { display: inline-block; margin-top: 4px; font-size: 12px; line-height: 1.3; border-radius: 999px; padding: 1px 7px; }
+  .tag.free { background: #f1eee8; color: #5c564c; }
+  .tag.held { background: #e5f4ee; color: var(--held); }
+  .tag.reject { background: #fdecea; color: var(--reject); }
+  .tag.final { background: #e7eef6; color: var(--final); }
+  svg.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 2px 0 10px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 18px; height: 0; border-top: 3px solid; display: inline-block; }
+  .swatch.propose { border-color: var(--propose); border-top-style: dashed; }
+  .swatch.held { border-color: var(--held); }
+  .swatch.reject { border-color: var(--reject); border-top-style: dashed; }
+  .swatch.final { border-color: var(--final); border-top-width: 4px; }
+  .stepmeta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .stepmeta strong { font-size: 16px; }
+  .stepmeta span { color: var(--muted); font-size: 13px; }
+  .caption { margin: 0 0 8px; min-height: 3.2em; }
+  .nav { margin-bottom: 10px; }
+  .status { margin: 0 0 12px; font-size: 14px; color: #3d3a34; }
+  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .nav button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 650; }
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 0; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: #d5cec2; display: block; }
+  .dots i.on { background: var(--accent); }
+  details.sources {
+    margin-top: 26px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 4px 12px;
+  }
+  details.sources summary {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  details.sources ol { margin: 0 0 12px; padding-left: 1.2em; }
+  details.sources li { margin: 0 0 10px; font-size: 14px; line-height: 1.55; }
+  details.sources a { color: var(--accent); word-break: break-all; }
+  .quiz { margin-top: 8px; }
+  .quiz ol { padding-left: 1.3em; margin: 8px 0 0; }
+  .quiz li { margin: 0 0 12px; }
+  .note { color: var(--muted); font-size: 14px; }
+  .empty { padding: 24px 0; color: var(--muted); }
+
+  .roadnet { width: 100%; height: auto; display: block; margin: 2px 0 8px; }
+  .routes { display: grid; gap: 6px; margin: 0 0 8px; }
+  .route {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: baseline;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 6px 8px;
+    background: #fff;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .route b { font-weight: 650; }
+  .route span { color: var(--muted); text-align: right; }
+  .route.on { border-color: #c48a12; background: #fff8e8; }
+  .swatch.narrow { border-color: #b45309; }
+  .swatch.wide { border-color: #1e4d78; }
+  .swatch.short { border-color: #0f6e56; }
+  .swatch.closed { border-color: #9a9286; border-top-style: dashed; }
+  a.back { color: var(--accent); font-size: 14px; text-decoration: none; }
+</style>
+</head>
+<body>
+<main>
+  <p class="series">认知盲区 · 每日拓展 · 2026-12-24</p>
+  <h1>多修一条路，为什么所有人都更慢了？</h1>
+  <p class="intro">假设连接系统在两个节点之间又加了一条又短又宽的通路。直觉上，选择变多了，速度只会更快，至少不会更慢。1968 年，德国数学家迪特里希·布拉伊斯指出相反的可能：在某些网络里，新加一条路，反而会让每一个人都走得更慢。这就是「布拉伊斯悖论」。</p>
+
+  <section class="demo" id="demo">
+    <h2>点着看：分流怎样变成均衡</h2>
+    <p class="hint">先选「捷径关闭」或「捷径开通」，再用「下一步」看车流怎么变。窄路用时 = 这段路上的车数 ÷ 100；宽路固定 45 分钟。</p>
+    <div class="modes">
+      <button type="button" class="mode" data-mode="closed" aria-pressed="true">捷径关闭</button>
+      <button type="button" class="mode" data-mode="open" aria-pressed="false">捷径开通</button>
+    </div>
+    <div class="stepmeta"><strong id="stepLabel"></strong><span id="stepCount"></span></div>
+    <p class="caption" id="caption"></p>
+    <div class="nav">
+      <button type="button" id="prev">上一步</button>
+      <button type="button" class="primary" id="next">下一步</button>
+    </div>
+    <svg class="roadnet" id="roadnet" viewBox="0 0 360 332" role="img" aria-label="起点、A、B、终点组成的路网"></svg>
+    <div class="legend">
+      <span><i class="swatch narrow"></i>窄路，越挤越慢</span>
+      <span><i class="swatch wide"></i>宽路，固定 45 分钟</span>
+      <span><i class="swatch short"></i>捷径开通</span>
+      <span><i class="swatch closed"></i>捷径关闭</span>
+    </div>
+    <div class="routes" id="routes"></div>
+    <p class="status" id="status"></p>
+    <div class="dots" id="dots"></div>
+  </section>
+
+  <h2>一个可以手算的例子</h2>
+  <p>例子来自维基百科。4000 名司机从起点到终点。路线一是起点 → A → 终点：起点到 A 是窄路，A 到终点是宽路。路线二是起点 → B → 终点：起点到 B 是宽路，B 到终点是窄路。</p>
+  <p>如果大家都挤一条路，另一条就会更快，于是有人换过去。换到两条路一样快，谁也没有动力单方面改变选择，这就是纳什均衡。捷径关闭时，均衡是两边各 2000 辆，每条路都是 2000 ÷ 100 + 45 = 65 分钟。</p>
+  <p>A 和 B 之间开通一条几乎不花时间的捷径后，先发现它的人走起点 → A → B → 终点，大约只花 40 分钟。每多一个人走捷径，就给两段窄路各添一辆车。省下的时间归走捷径的人，两段窄路上的拥堵却由所有经过它们的人一起承担。最后 4000 辆都走捷径：两段窄路各 40 分钟，每人 80 分钟。封掉捷径，大家回到 65 分钟。</p>
+
+  <h2>问题不在路，在各自选最优</h2>
+  <p>布拉伊斯论文的英文摘要说了两件事：每个司机只挑对自己最有利的路时，最终通行时间不一定最短；扩建路网在某些情况下会让车流重新分布，使每个人的通行时间变长。</p>
+  <p>一条路的好坏，还取决于有多少人也选了它。每个人按眼前路况做最优选择，选择又改变别人面对的路况。稳定下来的是纳什均衡；让全体总用时最少的分配，叫社会最优。两者不一定重合。</p>
+  <p>无序代价（Price of Anarchy）把这种损失量化：同样的需求下，大家各自选路时的平均用时，除以由统一调度者分配路线时的平均用时。2008 年，Youn、Gastner 和 Jeong 分析多个大城市路网，模拟显示互不协调的司机可能浪费相当可观的通行时间；反直觉的是，封掉某些街道反而能部分改善交通。</p>
+
+  <h2>现实中真的发生过吗？</h2>
+  <p>有一些常被引用的案例，但要分清「观察到的现象」和「被严格证明的原因」。</p>
+  <p>纽约，1990 年。地球日当天，第 42 街被临时封闭。事先有人预测会是「世界末日」，结果交通反而更顺畅。当时的报道把它看作布拉伊斯悖论在现实中的一个可能例子，也引用数学家 Joel Cohen 的提醒：这个悖论并非总是成立，每个路网都要单独分析。</p>
+  <p>斯图加特，1969 年。据同一篇报道转述一份 1969 年的德国文献，为缓解市中心交通新建的一条路，反而让拥堵更严重；当局把新路封掉后，交通才好转。</p>
+  <p>首尔清溪川。2003 年起，首尔拆除覆盖在清溪川上的高架快速路。维基百科把它列为「减少路网反而缩短通勤时间」的例子。2012 年《Transport Policy》上的研究更细致：施工结束后短期内车速下降、车流量上升，随后地铁乘客增加、道路出行减少。这个案例更像是「路少了，人们改坐地铁」，不宜简单等同于布拉伊斯悖论。</p>
+
+  <h2>跨出公路：电子、电网和球队</h2>
+  <p>电子。2012 年，一个国际团队在介观尺度（介于宏观和微观之间）的半导体网络里发现，给原本两条支路的网络加上第三条支路，反而可能明显降低电导。他们既做了模拟，也在低温下做了实验。电子不会自私地选路，机制和司机不同，但数学结构上出现了同样的「多一条路反而更堵」。</p>
+  <p>电网。同样在 2012 年，Dirk Witthaut 和 Marc Timme 通过建模发现，新增某些输电线路可能降低整个电网的传输能力，甚至破坏电网各部分保持同一频率（同步）的状态，从而引发停电。去掉某些线路反而可能提高稳定性。电网中的机制与交通网络并不相同。</p>
+  <p>球队。2010 年，Skinner 等人把篮球队的进攻看成网络，提出球队里可能存在类似现象：拿掉一名关键球员，进攻效率反而可能提高。作者用的是「可能」，这是形式类比，并没有被充分的统计证据证实。结构相似，不等于机制相同。</p>
+
+  <h2>回到开头那个问题</h2>
+  <p>如果每条连接都由系统统一调度，新增通路通常只是多了一个可分配的资源。如果每条连接、每个客户端都自己挑当下看起来最快的路，多一条路就可能把流量引向容易被挤满的环节。判断一个系统会不会出现这种问题，先问：路径是谁选的？</p>
+  <p>想改善一个由许多独立决策者组成的系统时，「增加资源」和「改善结果」之间，隔着所有人会如何重新选择这一步。</p>
+
+  <details class="sources">
+    <summary>参考来源</summary>
+    <ol>
+      <li>Braess, D. (1968). Über ein Paradoxon aus der Verkehrsplanung. <em>Unternehmensforschung</em>, 12, 258–268。（原始论文，英文摘要说明了「各自选最优不一定得到最短时间」以及「扩建路网可能延长通行时间」） <a href="https://link.springer.com/article/10.1007/BF01918335" rel="noopener noreferrer">Springer</a></li>
+      <li>Wikipedia: Braess's paradox（4000 名司机的数值例子、首尔清溪川案例的说法） <a href="https://en.wikipedia.org/wiki/Braess%27s_paradox" rel="noopener noreferrer">Wikipedia</a></li>
+      <li>Tampa Bay Times (1990-12-25). The solution to traffic jams? Close down a street.（纽约 1990 年封闭第 42 街、斯图加特 1969 年案例、Joel Cohen 的提醒） <a href="https://www.tampabay.com/archive/1990/12/25/the-solution-to-traffic-jams-close-down-a-street/" rel="noopener noreferrer">Tampa Bay Times</a></li>
+      <li>Chung, Hwang &amp; Bae (2012). The loss of road capacity and self-compliance: Lessons from the Cheonggyecheon stream restoration. <em>Transport Policy</em>, 21, 165–178. <a href="https://www.sciencedirect.com/science/article/abs/pii/S0967070X12000108" rel="noopener noreferrer">ScienceDirect</a></li>
+      <li>Youn, Gastner &amp; Jeong (2008). The Price of Anarchy in Transportation Networks: Efficiency and Optimality Control. <em>Physical Review Letters</em>, 101, 128701. <a href="https://arxiv.org/abs/0712.1598" rel="noopener noreferrer">arXiv</a></li>
+      <li>Wikipedia: Price of anarchy（无序代价的定义） <a href="https://en.wikipedia.org/wiki/Price_of_anarchy" rel="noopener noreferrer">Wikipedia</a></li>
+      <li>Pala et al. (2012). Transport Inefficiency in Branched-Out Mesoscopic Networks: An Analog of the Braess Paradox. <em>Physical Review Letters</em>, 108, 076802. <a href="https://arxiv.org/abs/1112.1170" rel="noopener noreferrer">arXiv</a></li>
+      <li>Phys.org (2012-10-23). Power grid upgrades may cause blackouts, warns Braess's paradox. <a href="https://phys.org/news/2012-10-power-grid-blackouts-braess-paradox.html" rel="noopener noreferrer">Phys.org</a></li>
+      <li>Skinner, Gastner &amp; Jeong (2010). The price of anarchy in basketball. <em>Journal of Quantitative Analysis in Sports</em>, 6(1). <a href="https://arxiv.org/abs/0908.1801" rel="noopener noreferrer">arXiv</a></li>
+    </ol>
+  </details>
+
+  <h2 class="quiz">检验一下</h2>
+  <p class="note">请在聊天里作答。</p>
+  <ol>
+    <li>在文中的例子里，A 和 B 之间的捷径开通后，如果有一位司机在所有人都走「起点 → A → B → 终点」时，单独改走「起点 → B → 终点」，他需要多少分钟？这个数字说明了什么？</li>
+    <li>布拉伊斯悖论出现的前提之一，是路上的每个使用者各自选择对自己最有利的路线。如果改由一个统一调度者给所有司机分配路线，并且目标是让全体总用时最少，开通捷径后还可能出现「每个人都比原来慢」的结果吗？为什么？</li>
+    <li>在 Witthaut 和 Timme 的电网研究中，新增某些输电线路可能破坏电网的哪种状态，从而引发停电？</li>
+  </ol>
+</main>
+<script>
+(function () {
+  var modes = {
+    closed: [
+      {
+        label: "开始",
+        caption: "4000 名司机要从起点到终点。路线一走起点 → A → 终点，路线二走起点 → B → 终点。A 和 B 之间的捷径关闭。",
+        r1: 0, r2: 0, via: 0, empty: true,
+        status: "窄路：用时 = 车数 ÷ 100。宽路：固定 45 分钟。"
+      },
+      {
+        label: "多数人先走路线一",
+        caption: "若 3000 辆走路线一、1000 辆走路线二，路线一要 75 分钟，路线二只要 55 分钟。路线二更快，会有人换过去。",
+        r1: 3000, r2: 1000, via: 0,
+        status: "两边用时不同，还不是均衡。"
+      },
+      {
+        label: "继续分流",
+        caption: "换成 2500 辆走路线一、1500 辆走路线二。路线一 70 分钟，路线二 60 分钟。差距缩小了，但仍有人愿意改走更快的一边。",
+        r1: 2500, r2: 1500, via: 0,
+        status: "车流还在调整。"
+      },
+      {
+        label: "两边一样快",
+        caption: "两边各 2000 辆。每条路都是 20 + 45 = 65 分钟。谁也没有动力单方面改走另一条路，这就是捷径关闭时的均衡。",
+        r1: 2000, r2: 2000, via: 0,
+        status: "均衡：各 2000 辆，各 65 分钟。"
+      }
+    ],
+    open: [
+      {
+        label: "捷径刚开通",
+        caption: "A 和 B 之间开通一条几乎不花时间的捷径。大家仍按原来的分流：两边各 2000 辆，各 65 分钟。",
+        r1: 2000, r2: 2000, via: 0,
+        status: "捷径已开通，但还没有人走。"
+      },
+      {
+        label: "第一个人改走捷径",
+        caption: "他走起点 → A → B → 终点，经过两段窄路。此时两段窄路上各约有 2000 辆，所以他大约只花 40 分钟，比原来省了将近 25 分钟。",
+        r1: 2000, r2: 2000, via: 0, trial: true,
+        status: "捷径对先走的人更快，好消息会传开。"
+      },
+      {
+        label: "更多人改走捷径",
+        caption: "2000 辆改走捷径，两条老路各剩 1000 辆。两段窄路各有 3000 辆。捷径要 60 分钟，老路要 75 分钟。捷径仍然更快。",
+        r1: 1000, r2: 1000, via: 2000,
+        status: "走捷径的人省了时间，窄路上的车却更多了。"
+      },
+      {
+        label: "窄路继续变慢",
+        caption: "3000 辆走捷径，两条老路各剩 500 辆。两段窄路各有 3500 辆。捷径要 70 分钟，老路要 80 分钟。还在老路上的人仍会改走捷径。",
+        r1: 500, r2: 500, via: 3000,
+        status: "老路更慢，捷径继续吸引车流。"
+      },
+      {
+        label: "全部改走捷径",
+        caption: "4000 辆都走起点 → A → B → 终点。起点到 A 有 4000 辆，要 40 分钟；B 到终点也有 4000 辆，又要 40 分钟。每人 80 分钟，比捷径关闭时的 65 分钟更慢。",
+        r1: 0, r2: 0, via: 4000,
+        status: "新的均衡是每人 80 分钟。封掉捷径，大家会回到 65 分钟。"
+      }
+    ]
+  };
+
+  var mode = "closed";
+  var stepIndex = 0;
+  var svg = document.getElementById("roadnet");
+  var NS = "http://www.w3.org/2000/svg";
+
+  function fmt(n) { return String(n); }
+
+  function node(x, y, name) {
+    var g = document.createElementNS(NS, "g");
+    var c = document.createElementNS(NS, "circle");
+    c.setAttribute("cx", x);
+    c.setAttribute("cy", y);
+    c.setAttribute("r", 24);
+    c.setAttribute("fill", "#fff");
+    c.setAttribute("stroke", "#1e4d78");
+    c.setAttribute("stroke-width", "2");
+    var t = document.createElementNS(NS, "text");
+    t.setAttribute("x", x);
+    t.setAttribute("y", y + 5);
+    t.setAttribute("text-anchor", "middle");
+    t.setAttribute("font-size", name.length > 1 ? "13" : "18");
+    t.setAttribute("font-weight", "700");
+    t.setAttribute("fill", "#1c1b19");
+    t.textContent = name;
+    g.appendChild(c);
+    g.appendChild(t);
+    return g;
+  }
+
+  function line(x1, y1, x2, y2, color, width, dashed) {
+    var l = document.createElementNS(NS, "line");
+    l.setAttribute("x1", x1);
+    l.setAttribute("y1", y1);
+    l.setAttribute("x2", x2);
+    l.setAttribute("y2", y2);
+    l.setAttribute("stroke", color);
+    l.setAttribute("stroke-width", width);
+    l.setAttribute("stroke-linecap", "round");
+    if (dashed) l.setAttribute("stroke-dasharray", "6 5");
+    return l;
+  }
+
+  function label(x, y, lines, anchor) {
+    var t = document.createElementNS(NS, "text");
+    t.setAttribute("x", x);
+    t.setAttribute("y", y);
+    t.setAttribute("text-anchor", anchor || "middle");
+    t.setAttribute("font-size", "12");
+    t.setAttribute("fill", "#3d3a34");
+    lines.forEach(function (s, i) {
+      var sp = document.createElementNS(NS, "tspan");
+      sp.setAttribute("x", x);
+      sp.setAttribute("dy", i === 0 ? "0" : "14");
+      if (i === 0) sp.setAttribute("font-weight", "650");
+      sp.textContent = s;
+      t.appendChild(sp);
+    });
+    svg.appendChild(t);
+  }
+
+  function segTimeNarrow(cars) { return cars / 100; }
+
+  function draw(step, open) {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var r1 = step.r1, r2 = step.r2, via = step.via;
+    var sa = r1 + via;
+    var be = r2 + via;
+    var ae = r1;
+    var sb = r2;
+
+    var S = { x: 46, y: 166 };
+    var A = { x: 180, y: 42 };
+    var B = { x: 180, y: 290 };
+    var E = { x: 314, y: 166 };
+
+    function edge(p, q, color, w, dashed) {
+      var dx = q.x - p.x, dy = q.y - p.y;
+      var len = Math.sqrt(dx * dx + dy * dy);
+      var ux = dx / len, uy = dy / len;
+      var pad = 26;
+      svg.appendChild(line(p.x + ux * pad, p.y + uy * pad, q.x - ux * pad, q.y - uy * pad, color, w, dashed));
+    }
+
+    var narrow = "#b45309";
+    var wide = "#1e4d78";
+    edge(S, A, narrow, 3.2 + Math.min(sa, 4000) / 1600, false);
+    edge(A, E, wide, 4.2, false);
+    edge(S, B, wide, 4.2, false);
+    edge(B, E, narrow, 3.2 + Math.min(be, 4000) / 1600, false);
+    if (open) edge(A, B, "#0f6e56", step.trial || via > 0 ? 4.5 : 3, false);
+    else edge(A, B, "#9a9286", 2.4, true);
+
+    svg.appendChild(node(S.x, S.y, "起点"));
+    svg.appendChild(node(A.x, A.y, "A"));
+    svg.appendChild(node(B.x, B.y, "B"));
+    svg.appendChild(node(E.x, E.y, "终点"));
+
+    if (step.empty) {
+      label(78, 78, ["起点→A", "窄路"]);
+      label(282, 78, ["A→终点", "宽路 45 分"]);
+      label(78, 248, ["起点→B", "宽路 45 分"]);
+      label(282, 248, ["B→终点", "窄路"]);
+      label(196, 158, ["捷径关闭"], "start");
+    } else {
+      label(70, 70, ["起点→A 窄路", fmt(sa) + " 辆 · " + fmt(segTimeNarrow(sa)) + " 分"]);
+      label(292, 70, ["A→终点 宽路", fmt(ae) + " 辆 · 45 分"]);
+      label(70, 236, ["起点→B 宽路", fmt(sb) + " 辆 · 45 分"]);
+      label(292, 236, ["B→终点 窄路", fmt(be) + " 辆 · " + fmt(segTimeNarrow(be)) + " 分"]);
+      if (open) label(196, 150, ["捷径", step.trial ? "试走" : fmt(via) + " 辆", "约 0 分"], "start");
+      else label(196, 158, ["捷径关闭"], "start");
+    }
+  }
+
+  function routeRow(title, detail, on) {
+    var d = document.createElement("div");
+    d.className = "route" + (on ? " on" : "");
+    var b = document.createElement("b");
+    b.textContent = title;
+    var s = document.createElement("span");
+    s.textContent = detail;
+    d.appendChild(b);
+    d.appendChild(s);
+    return d;
+  }
+
+  function paint() {
+    var steps = modes[mode];
+    if (stepIndex >= steps.length) stepIndex = steps.length - 1;
+    var step = steps[stepIndex];
+    var open = mode === "open";
+    document.querySelectorAll(".mode").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.mode === mode ? "true" : "false");
+    });
+    document.getElementById("stepLabel").textContent = step.label;
+    document.getElementById("stepCount").textContent = (stepIndex + 1) + " / " + steps.length;
+    document.getElementById("caption").textContent = step.caption;
+    document.getElementById("prev").disabled = stepIndex === 0;
+    document.getElementById("next").disabled = stepIndex === steps.length - 1;
+    document.getElementById("status").textContent = step.status;
+    draw(step, open);
+
+    var box = document.getElementById("routes");
+    box.replaceChildren();
+    if (step.empty) {
+      box.appendChild(routeRow("路线一", "起点 → A → 终点", false));
+      box.appendChild(routeRow("路线二", "起点 → B → 终点", false));
+      box.appendChild(routeRow("捷径", "关闭", false));
+    } else {
+      var sa = step.r1 + step.via;
+      var be = step.r2 + step.via;
+      var t1 = sa / 100 + 45;
+      var t2 = 45 + be / 100;
+      var tv = sa / 100 + be / 100;
+      box.appendChild(routeRow("路线一 · " + step.r1 + " 辆", step.r1 ? t1 + " 分钟" : "无人走", false));
+      box.appendChild(routeRow("路线二 · " + step.r2 + " 辆", step.r2 ? t2 + " 分钟" : "无人走", false));
+      if (!open) box.appendChild(routeRow("捷径", "关闭", false));
+      else if (step.trial) box.appendChild(routeRow("捷径 · 先走的一人", "大约 " + tv + " 分钟", true));
+      else box.appendChild(routeRow("捷径 · " + step.via + " 辆", step.via ? tv + " 分钟" : "约 0 分钟，尚无人走", step.via > 0));
+    }
+
+    var dots = document.getElementById("dots");
+    dots.replaceChildren();
+    steps.forEach(function (_, i) {
+      var d = document.createElement("i");
+      if (i === stepIndex) d.className = "on";
+      dots.appendChild(d);
+    });
+    document.getElementById("demo").dataset.mode = mode;
+    document.getElementById("demo").dataset.step = String(stepIndex);
+  }
+
+  document.querySelectorAll(".mode").forEach(function (b) {
+    b.addEventListener("click", function () {
+      mode = b.dataset.mode;
+      stepIndex = 0;
+      paint();
+    });
+  });
+  document.getElementById("prev").addEventListener("click", function () {
+    if (stepIndex > 0) { stepIndex--; paint(); }
+  });
+  document.getElementById("next").addEventListener("click", function () {
+    if (stepIndex < modes[mode].length - 1) { stepIndex++; paint(); }
+  });
+  paint();
+})();
+</script>
+</body>
+</html>
