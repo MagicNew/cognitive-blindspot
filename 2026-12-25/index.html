@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>认知盲区</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --ink: #1c1b19;
+    --muted: #5e5a53;
+    --card: #fffdf9;
+    --line: #e3ddd2;
+    --accent: #1e4d78;
+    --propose: #1d4ed8;
+    --held: #0f6e56;
+    --reject: #b42318;
+    --final: #1e4d78;
+    --active: #f3e2b8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  main {
+    max-width: 430px;
+    margin: 0 auto;
+    padding: 20px 16px 48px;
+  }
+  .series { margin: 0 0 6px; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
+  h1 { margin: 0 0 12px; font-size: 24px; line-height: 1.35; font-weight: 700; }
+  h2 { margin: 28px 0 8px; font-size: 20px; line-height: 1.4; }
+  p { margin: 0 0 10px; }
+  .intro { color: #2c2a26; }
+  .demo {
+    margin-top: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 12px 16px;
+  }
+  .demo h2 { margin: 0 0 6px; }
+  .hint { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button {
+    font: inherit;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1px solid #cfc6b8;
+    background: #fff;
+    color: var(--ink);
+    padding: 8px 10px;
+  }
+  button:disabled { opacity: 0.4; }
+  .mode[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 650;
+  }
+  .board {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 72px 1fr;
+    gap: 0;
+    min-height: 240px;
+    margin: 4px 0 8px;
+  }
+  .col[data-side="left"] { grid-column: 1; }
+  .col[data-side="right"] { grid-column: 3; }
+  .col { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; z-index: 1; }
+  .col h3 { margin: 0 0 2px; font-size: 13px; color: var(--muted); font-weight: 650; text-align: center; }
+  .person {
+    background: #fff;
+    border: 1.5px solid #d9d1c4;
+    border-radius: 12px;
+    padding: 6px 8px 6px;
+    min-height: 60px;
+  }
+  .person.active { border-color: #c48a12; background: #fff8e8; box-shadow: 0 0 0 2px #f0d48a; }
+  .person .name { font-size: 20px; font-weight: 700; line-height: 1.2; }
+  .person .prefs { margin-top: 2px; font-size: 13px; color: var(--muted); letter-spacing: 0.02em; }
+  .person .tag { display: inline-block; margin-top: 4px; font-size: 12px; line-height: 1.3; border-radius: 999px; padding: 1px 7px; }
+  .tag.free { background: #f1eee8; color: #5c564c; }
+  .tag.held { background: #e5f4ee; color: var(--held); }
+  .tag.reject { background: #fdecea; color: var(--reject); }
+  .tag.final { background: #e7eef6; color: var(--final); }
+  svg.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 2px 0 10px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 18px; height: 0; border-top: 3px solid; display: inline-block; }
+  .swatch.propose { border-color: var(--propose); border-top-style: dashed; }
+  .swatch.held { border-color: var(--held); }
+  .swatch.reject { border-color: var(--reject); border-top-style: dashed; }
+  .swatch.final { border-color: var(--final); border-top-width: 4px; }
+  .stepmeta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .stepmeta strong { font-size: 16px; }
+  .stepmeta span { color: var(--muted); font-size: 13px; }
+  .caption { margin: 0 0 8px; min-height: 3.2em; }
+  .nav { margin-bottom: 10px; }
+  .status { margin: 0 0 12px; font-size: 14px; color: #3d3a34; }
+  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .nav button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 650; }
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 0; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: #d5cec2; display: block; }
+  .dots i.on { background: var(--accent); }
+  details.sources {
+    margin-top: 26px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 4px 12px;
+  }
+  details.sources summary {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  details.sources ol { margin: 0 0 12px; padding-left: 1.2em; }
+  details.sources li { margin: 0 0 10px; font-size: 14px; line-height: 1.55; }
+  details.sources a { color: var(--accent); word-break: break-all; }
+  .quiz { margin-top: 8px; }
+  .quiz ol { padding-left: 1.3em; margin: 8px 0 0; }
+  .quiz li { margin: 0 0 12px; }
+  .note { color: var(--muted); font-size: 14px; }
+  .empty { padding: 24px 0; color: var(--muted); }
+</style>
+</head>
+<body>
+<main id="app"><p class="empty">没有载入当天内容。</p></main>
+<script type="application/json" id="article-data">{"meta":{"date":"2026-12-25","series":"认知盲区 · 每日拓展","title":"不能用价格的时候，名额怎么分？"},"intro":["有些名额不能靠出价来分：学校不靠学费分配学位，器官也不能买卖。这时起作用的是双方各自更想要谁。"],"demo":{"type":"matching","heading":"点着看：延迟接受","hint":"先选谁提出，再用「下一步」往下走。卡片上的排序，越靠左越喜欢。","proposerSideByMode":true,"sides":{"left":{"id":"doctors","label":"医生","items":[{"id":"甲","name":"甲","prefs":["A","B","C"]},{"id":"乙","name":"乙","prefs":["B","A","C"]},{"id":"丙","name":"丙","prefs":["A","B","C"]}]},"right":{"id":"hospitals","label":"医院","items":[{"id":"A","name":"A","prefs":["乙","甲","丙"]},{"id":"B","name":"B","prefs":["甲","乙","丙"]},{"id":"C","name":"C","prefs":["甲","乙","丙"]}]}},"legend":[{"kind":"propose","label":"本步申请 / 邀请"},{"kind":"held","label":"暂时留下"},{"kind":"reject","label":"本步拒绝"},{"kind":"final","label":"最终配对"}],"modes":[{"id":"doctors-propose","label":"医生提出申请","proposerSide":"left","verb":"申请","steps":[{"label":"开始","caption":"三位医生、三家医院，每家只招一人。还没有人提出申请。","proposals":[],"held":[],"rejects":[],"active":[],"free":["甲","乙","丙"],"final":false},{"label":"第 1 轮 · 提出","caption":"甲申请 A，乙申请 B，丙也申请 A。","proposals":[{"from":"甲","to":"A"},{"from":"乙","to":"B"},{"from":"丙","to":"A"}],"held":[],"rejects":[],"active":["甲","乙","丙","A","B"],"free":["甲","乙","丙"],"final":false},{"label":"第 1 轮 · 决定","caption":"A 在甲和丙之间更喜欢甲，暂时留下甲，拒绝丙。B 暂时留下乙。","proposals":[],"held":[{"left":"甲","right":"A"},{"left":"乙","right":"B"}],"rejects":[{"from":"A","to":"丙"}],"active":["A","甲","丙","B","乙"],"free":["丙"],"final":false},{"label":"第 2 轮 · 提出","caption":"丙被拒后，申请自己的第二志愿 B。","proposals":[{"from":"丙","to":"B"}],"held":[{"left":"甲","right":"A"},{"left":"乙","right":"B"}],"rejects":[],"active":["丙","B"],"free":["丙"],"final":false},{"label":"第 2 轮 · 决定","caption":"B 已经留下了乙，而 B 更喜欢乙而不是丙，所以继续留下乙，拒绝丙。","proposals":[],"held":[{"left":"甲","right":"A"},{"left":"乙","right":"B"}],"rejects":[{"from":"B","to":"丙"}],"active":["B","乙","丙"],"free":["丙"],"final":false},{"label":"第 3 轮 · 提出","caption":"丙再申请 C。","proposals":[{"from":"丙","to":"C"}],"held":[{"left":"甲","right":"A"},{"left":"乙","right":"B"}],"rejects":[],"active":["丙","C"],"free":["丙"],"final":false},{"label":"第 3 轮 · 决定","caption":"C 还空着，暂时留下丙。没有人再需要提出新申请。","proposals":[],"held":[{"left":"甲","right":"A"},{"left":"乙","right":"B"},{"left":"丙","right":"C"}],"rejects":[],"active":["C","丙"],"free":[],"final":false},{"label":"最终配对","caption":"暂留变成最终配对：甲–A，乙–B，丙–C。丙更想去 A 或 B，但 A 更喜欢甲，B 更喜欢乙，所以没有阻塞对。","proposals":[],"held":[],"pairs":[{"left":"甲","right":"A"},{"left":"乙","right":"B"},{"left":"丙","right":"C"}],"rejects":[],"active":["甲","乙","丙","A","B","C"],"free":[],"final":true}]},{"id":"hospitals-propose","label":"医院提出邀请","proposerSide":"right","verb":"邀请","steps":[{"label":"开始","caption":"偏好不变。现在改由医院提出邀请，医生决定暂时留下谁。","proposals":[],"held":[],"rejects":[],"active":[],"free":["A","B","C"],"final":false},{"label":"第 1 轮 · 提出","caption":"A 邀请乙，B 邀请甲，C 也邀请甲。","proposals":[{"from":"A","to":"乙"},{"from":"B","to":"甲"},{"from":"C","to":"甲"}],"held":[],"rejects":[],"active":["A","B","C","甲","乙"],"free":["A","B","C"],"final":false},{"label":"第 1 轮 · 决定","caption":"甲在 B 和 C 之间更喜欢 B，暂时留下 B，拒绝 C。乙暂时留下 A。","proposals":[],"held":[{"left":"乙","right":"A"},{"left":"甲","right":"B"}],"rejects":[{"from":"甲","to":"C"}],"active":["甲","B","C","乙","A"],"free":["C"],"final":false},{"label":"第 2 轮 · 提出","caption":"C 被拒后，邀请自己的第二选择乙。","proposals":[{"from":"C","to":"乙"}],"held":[{"left":"乙","right":"A"},{"left":"甲","right":"B"}],"rejects":[],"active":["C","乙"],"free":["C"],"final":false},{"label":"第 2 轮 · 决定","caption":"乙已经留下了 A，而乙更喜欢 A 而不是 C，所以拒绝 C。","proposals":[],"held":[{"left":"乙","right":"A"},{"left":"甲","right":"B"}],"rejects":[{"from":"乙","to":"C"}],"active":["乙","A","C"],"free":["C"],"final":false},{"label":"第 3 轮 · 提出","caption":"C 再邀请丙。","proposals":[{"from":"C","to":"丙"}],"held":[{"left":"乙","right":"A"},{"left":"甲","right":"B"}],"rejects":[],"active":["C","丙"],"free":["C"],"final":false},{"label":"第 3 轮 · 决定","caption":"丙接受。没有人再需要提出新邀请。","proposals":[],"held":[{"left":"乙","right":"A"},{"left":"甲","right":"B"},{"left":"丙","right":"C"}],"rejects":[],"active":["丙","C"],"free":[],"final":false},{"label":"最终配对","caption":"暂留变成最终配对：乙–A，甲–B，丙–C。甲更想去 A，但 A 更喜欢乙；乙更想去 B，但 B 更喜欢甲。所以这也是稳定的。","proposals":[],"held":[],"pairs":[{"left":"乙","right":"A"},{"left":"甲","right":"B"},{"left":"丙","right":"C"}],"rejects":[],"active":["甲","乙","丙","A","B","C"],"free":[],"final":true}]}]},"sections":[{"heading":"稳定，不是人人第一志愿","paragraphs":["一种分配是稳定的，指不存在阻塞对：一对现在没有分在一起的医生和医院，双方都更喜欢对方，胜过自己现在的对象。若有这样一对，他们就有理由绕开结果，私下结合。","稳定不保证每个人都拿到第一志愿。它只保证：没有一对人能靠离开现有安排，同时变得更好。"]},{"heading":"为什么叫「延迟」","paragraphs":["接收方留下一份申请，不是最终录取，只是目前为止最好的一份。后面来了更喜欢的人，可以放掉先前留下的人；被放掉的人再去下一个志愿。正因为可以反悔，前面的决定才不会把更好的配对堵死。"]},{"heading":"谁先开口，结果偏向谁","paragraphs":["医生提出时，甲得 A、乙得 B。医院提出时，甲得 B、乙得 A。甲和乙都更喜欢前一种，A 和 B 都更喜欢后一种。","提出申请的一方，得到所有稳定分配里对这一方最好的结果；接收的一方，得到对这一方最差的稳定结果。谁有权先提出，本身就是一种分配权力。","提出方没有动机谎报偏好。接收方有时能靠改报偏好换到更好的对象，但这通常需要知道别人的偏好；不知道时，谎报也可能让自己更差。"]},{"heading":"现实里早就在用","paragraphs":["美国住院医师匹配项目 NRMP 用集中匹配，取代了越来越早发录用、答复期限很短的混乱。罗思发现它的算法与盖尔–沙普利算法密切相关，稳定是它能维持下去的关键。它曾由医院发出邀请，被批评偏向医院；1997 年起改用申请人提出、并能处理夫妻共同申请的算法。","纽约市公立高中 2003 年以前，每年约有 3 万名学生被分到自己没有填过的学校，老实填写真实偏好的人反而可能更差。改成由申请人提出的盖尔–沙普利算法后，这类学生减少了 90%。"]},{"heading":"回到分配","paragraphs":["收费处理的是：让使用的人把加给别人的成本算进自己的决定。稳定匹配处理的是另一件事：双方都有偏好，而价格不能用或不该用。要防的是分完之后，有一对人宁愿私下拆掉这个结果。","看到一个分配方案，可以问：偏好有没有被如实表达？结果稳不稳定？提出申请的权利在哪一边？"]}],"sources":{"title":"参考来源","collapsed":true,"items":[{"text":"Gale, D. & Shapley, L. S. (1962). College Admissions and the Stability of Marriage. The American Mathematical Monthly, 69(1), 9–15. 原文讨论名额有限时的录取，以及稳定匹配。","links":[{"label":"原文 PDF","url":"https://uvammm.github.io/s19/docs/gale-shapley.pdf"},{"label":"JSTOR 稳定链接","url":"https://www.jstor.org/stable/2312726"}]},{"text":"NobelPrize.org. The Prize in Economic Sciences 2012 – Press release. 获奖理由为「稳定分配理论与市场设计实践」，并说明盖尔–沙普利算法总能得到稳定匹配。","links":[{"label":"诺贝尔奖新闻稿","url":"https://www.nobelprize.org/prizes/economic-sciences/2012/press-release/"}]},{"text":"NobelPrize.org. The Prize in Economic Sciences 2012 – Popular information. 说明有些分配不能使用价格；延迟接受的步骤；提出方得到对该方最好的稳定匹配；美国医生市场、NRMP 1997 年改版、纽约高中录取和肾脏匹配。","links":[{"label":"诺贝尔奖通俗介绍","url":"https://www.nobelprize.org/prizes/economic-sciences/2012/popular-information/"}]},{"text":"Wikipedia: Gale–Shapley algorithm. 稳定的定义，以及提出方如实报告偏好是最优策略、接收方则可能通过谎报获益。","links":[{"label":"Wikipedia","url":"https://en.wikipedia.org/wiki/Gale%E2%80%93Shapley_algorithm"}]}]},"quiz":{"title":"检验一下","note":"请在聊天里作答。","questions":["在文中的例子里，由医生提出申请时，甲最终被分到哪家医院？由医院提出邀请时，甲最终被分到哪家医院？","一个分配被称为「稳定」，需要满足什么条件？请用「阻塞对」来说明。","在延迟接受算法里，提出申请的一方和接收申请的一方，得到的分别是所有稳定分配中对己方怎样的结果？"]}}</script>
+<script>
+(function () {
+  var raw = document.getElementById("article-data").textContent;
+  var data;
+  try { data = JSON.parse(raw); } catch (e) { data = null; }
+  if (!data || !data.meta) return;
+
+  var app = document.getElementById("app");
+  document.title = data.meta.title;
+
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  var series = el("p", "series", data.meta.series || "");
+  var h1 = el("h1", "", data.meta.title);
+  app.replaceChildren(series, h1);
+  (data.intro || []).forEach(function (t) { app.appendChild(el("p", "intro", t)); });
+
+  if (data.demo) renderDemo(data.demo);
+
+  (data.sections || []).forEach(function (sec) {
+    app.appendChild(el("h2", "", sec.heading));
+    (sec.paragraphs || []).forEach(function (t) { app.appendChild(el("p", "", t)); });
+  });
+
+  if (data.sources) {
+    var det = el("details", "sources");
+    if (!data.sources.collapsed) det.open = true;
+    det.appendChild(el("summary", "", data.sources.title || "参考来源"));
+    var ol = el("ol");
+    (data.sources.items || []).forEach(function (item) {
+      var li = el("li");
+      li.appendChild(document.createTextNode(item.text + " "));
+      (item.links || []).forEach(function (link, i) {
+        if (i) li.appendChild(document.createTextNode(" · "));
+        var a = el("a", "", link.label);
+        a.href = link.url;
+        a.rel = "noopener noreferrer";
+        li.appendChild(a);
+      });
+      ol.appendChild(li);
+    });
+    det.appendChild(ol);
+    app.appendChild(det);
+  }
+
+  if (data.quiz) {
+    var qh = el("h2", "quiz", data.quiz.title || "检验一下");
+    app.appendChild(qh);
+    if (data.quiz.note) app.appendChild(el("p", "note", data.quiz.note));
+    var qol = el("ol");
+    (data.quiz.questions || []).forEach(function (q) { qol.appendChild(el("li", "", q)); });
+    app.appendChild(qol);
+  }
+
+  function renderDemo(demo) {
+    var box = el("section", "demo");
+    box.appendChild(el("h2", "", demo.heading || "分步演示"));
+    if (demo.hint) box.appendChild(el("p", "hint", demo.hint));
+
+    var modes = demo.modes || [];
+    var modeIndex = 0;
+    var stepIndex = 0;
+
+    var modeBar = el("div", "modes");
+    var modeButtons = modes.map(function (mode, i) {
+      var b = el("button", "mode", mode.label);
+      b.type = "button";
+      b.setAttribute("aria-pressed", i === 0 ? "true" : "false");
+      b.addEventListener("click", function () {
+        modeIndex = i;
+        stepIndex = 0;
+        paint();
+      });
+      modeBar.appendChild(b);
+      return b;
+    });
+    if (modes.length) box.appendChild(modeBar);
+
+    var meta = el("div", "stepmeta");
+    var stepLabel = el("strong");
+    var stepCount = el("span");
+    meta.appendChild(stepLabel);
+    meta.appendChild(stepCount);
+    box.appendChild(meta);
+
+    var caption = el("p", "caption");
+    box.appendChild(caption);
+
+    var nav = el("div", "nav");
+    var prev = el("button", "", "上一步");
+    var next = el("button", "primary", "下一步");
+    prev.type = "button";
+    next.type = "button";
+    prev.addEventListener("click", function () { if (stepIndex > 0) { stepIndex--; paint(); } });
+    next.addEventListener("click", function () {
+      var steps = modes[modeIndex].steps || [];
+      if (stepIndex < steps.length - 1) { stepIndex++; paint(); }
+    });
+    nav.appendChild(prev);
+    nav.appendChild(next);
+    box.appendChild(nav);
+
+    var stage = el("div", "stage");
+    box.appendChild(stage);
+
+    var legend = el("div", "legend");
+    (demo.legend || []).forEach(function (item) {
+      var s = el("span");
+      var sw = el("i", "swatch " + item.kind);
+      s.appendChild(sw);
+      s.appendChild(document.createTextNode(item.label));
+      legend.appendChild(s);
+    });
+    if ((demo.legend || []).length) box.appendChild(legend);
+
+    var status = el("p", "status");
+    box.appendChild(status);
+
+    var dots = el("div", "dots");
+    box.appendChild(dots);
+    app.appendChild(box);
+
+    function sideOf(id) {
+      var left = demo.sides.left.items.some(function (it) { return it.id === id; });
+      return left ? "left" : "right";
+    }
+
+    function paint() {
+      var mode = modes[modeIndex];
+      var steps = mode.steps || [];
+      var step = steps[stepIndex] || {};
+      modeButtons.forEach(function (b, i) { b.setAttribute("aria-pressed", i === modeIndex ? "true" : "false"); });
+      box.dataset.mode = mode.id;
+      box.dataset.step = String(stepIndex);
+      box.dataset.final = step.final ? "true" : "false";
+
+      stage.replaceChildren();
+      if (demo.type === "matching") drawMatching(stage, demo, step);
+      else drawCards(stage, demo, step);
+
+      stepLabel.textContent = step.label || "";
+      stepCount.textContent = (stepIndex + 1) + " / " + steps.length;
+      caption.textContent = step.caption || "";
+      status.textContent = statusText(demo, step);
+      prev.disabled = stepIndex === 0;
+      next.disabled = stepIndex >= steps.length - 1;
+
+      dots.replaceChildren();
+      steps.forEach(function (_, i) {
+        var d = el("i", i === stepIndex ? "on" : "");
+        dots.appendChild(d);
+      });
+
+      var pairs = (step.final ? (step.pairs || []) : (step.held || [])).map(function (p) {
+        return p.left + "–" + p.right;
+      });
+      box.dataset.pairs = pairs.join(",");
+      requestAnimationFrame(function () { drawLinks(stage, demo, step); });
+    }
+
+    function statusText(demo, step) {
+      var held = step.held || [];
+      var pairs = step.pairs || [];
+      var rejects = step.rejects || [];
+      var bits = [];
+      if (step.final) {
+        bits.push("最终配对：" + pairs.map(function (p) { return p.left + "–" + p.right; }).join("，"));
+      } else if (held.length) {
+        bits.push("暂时留下：" + held.map(function (p) { return p.left + "–" + p.right; }).join("，"));
+      } else {
+        bits.push("暂时留下：无");
+      }
+      if (rejects.length) {
+        bits.push("本步拒绝：" + rejects.map(function (r) { return r.to; }).join("，"));
+      }
+      if (!step.final && (step.free || []).length) {
+        bits.push("尚未留下：" + step.free.join("，"));
+      }
+      return bits.join("。") + "。";
+    }
+
+    function personCard(item, step) {
+      var card = el("div", "person");
+      card.dataset.id = item.id;
+      if ((step.active || []).indexOf(item.id) >= 0) card.classList.add("active");
+      card.appendChild(el("div", "name", item.name));
+      card.appendChild(el("div", "prefs", (item.prefs || []).join(" › ")));
+      var tag = tagFor(item.id, step);
+      if (tag) card.appendChild(el("span", "tag " + tag.cls, tag.text));
+      return card;
+    }
+
+    function tagFor(id, step) {
+      var rejected = (step.rejects || []).some(function (r) { return r.to === id || r.from === id && false; });
+      if ((step.rejects || []).some(function (r) { return r.to === id; })) return { cls: "reject", text: "被拒绝" };
+      var pairs = step.final ? (step.pairs || []) : (step.held || []);
+      var hit = pairs.some(function (p) { return p.left === id || p.right === id; });
+      if (hit) return { cls: step.final ? "final" : "held", text: step.final ? "已配对" : "暂留" };
+      if ((step.free || []).indexOf(id) >= 0) return { cls: "free", text: "未留下" };
+      return null;
+    }
+
+    function drawMatching(stage, demo, step) {
+      var board = el("div", "board");
+      var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.setAttribute("class", "links");
+      board.appendChild(svg);
+      ["left", "right"].forEach(function (side) {
+        var col = el("div", "col");
+        col.dataset.side = side;
+        col.appendChild(el("h3", "", demo.sides[side].label));
+        demo.sides[side].items.forEach(function (item) { col.appendChild(personCard(item, step)); });
+        board.appendChild(col);
+      });
+      // grid order: left, gap, right. svg is absolute so order doesn't matter visually.
+      stage.appendChild(board);
+    }
+
+    function drawCards(stage, demo, step) {
+      var wrap = el("div", "cards");
+      (step.nodes || []).forEach(function (node) {
+        var card = el("div", "person" + (node.active ? " active" : ""));
+        card.dataset.id = node.id;
+        card.appendChild(el("div", "name", node.label || node.id));
+        if (node.sub) card.appendChild(el("div", "prefs", node.sub));
+        wrap.appendChild(card);
+      });
+      stage.appendChild(wrap);
+    }
+
+    function drawLinks(stage, demo, step) {
+      var svg = stage.querySelector("svg.links");
+      if (!svg) return;
+      var board = stage.querySelector(".board");
+      var br = board.getBoundingClientRect();
+      svg.setAttribute("viewBox", "0 0 " + br.width + " " + br.height);
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+
+      var edges = [];
+      (step.held || []).forEach(function (p) { edges.push({ a: p.left, b: p.right, kind: "held" }); });
+      (step.pairs || []).forEach(function (p) { edges.push({ a: p.left, b: p.right, kind: "final" }); });
+      (step.proposals || []).forEach(function (p) { edges.push({ a: p.from, b: p.to, kind: "propose", dir: p.from }); });
+      (step.rejects || []).forEach(function (p) { edges.push({ a: p.from, b: p.to, kind: "reject" }); });
+
+      var colors = { propose: "#1d4ed8", held: "#0f6e56", reject: "#b42318", final: "#1e4d78" };
+      edges.forEach(function (edge, idx) {
+        var na = board.querySelector('[data-id="' + edge.a + '"]');
+        var nb = board.querySelector('[data-id="' + edge.b + '"]');
+        if (!na || !nb) return;
+        var leftNode = sideOf(edge.a) === "left" ? na : nb;
+        var rightNode = sideOf(edge.a) === "left" ? nb : na;
+        var lr = leftNode.getBoundingClientRect();
+        var rr = rightNode.getBoundingClientRect();
+        var x1 = lr.right - br.left;
+        var y1 = lr.top - br.top + lr.height / 2;
+        var x2 = rr.left - br.left;
+        var y2 = rr.top - br.top + rr.height / 2;
+        var bump = (idx % 3 - 1) * 6;
+        var path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        var mx = (x1 + x2) / 2;
+        path.setAttribute("d", "M" + x1 + " " + y1 + " C " + mx + " " + (y1 + bump) + ", " + mx + " " + (y2 + bump) + ", " + x2 + " " + y2);
+        path.setAttribute("fill", "none");
+        path.setAttribute("stroke", colors[edge.kind]);
+        path.setAttribute("stroke-width", edge.kind === "final" ? "3.5" : "2.4");
+        if (edge.kind === "propose" || edge.kind === "reject") path.setAttribute("stroke-dasharray", "5 4");
+        path.setAttribute("data-kind", edge.kind);
+        svg.appendChild(path);
+      });
+    }
+
+    window.addEventListener("resize", function () {
+      var mode = modes[modeIndex];
+      var step = (mode.steps || [])[stepIndex] || {};
+      drawLinks(stage, demo, step);
+    });
+
+    paint();
+  }
+})();
+</script>
+</body>
+</html>
