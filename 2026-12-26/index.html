@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>总成功率上升了，为什么每一类都变差了？</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --ink: #1c1b19;
+    --muted: #5e5a53;
+    --card: #fffdf9;
+    --line: #e3ddd2;
+    --accent: #1e4d78;
+    --propose: #1d4ed8;
+    --held: #0f6e56;
+    --reject: #b42318;
+    --final: #1e4d78;
+    --active: #f3e2b8;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  main {
+    max-width: 430px;
+    margin: 0 auto;
+    padding: 20px 16px 48px;
+  }
+  .series { margin: 0 0 6px; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
+  h1 { margin: 0 0 12px; font-size: 24px; line-height: 1.35; font-weight: 700; }
+  h2 { margin: 28px 0 8px; font-size: 20px; line-height: 1.4; }
+  p { margin: 0 0 10px; }
+  .intro { color: #2c2a26; }
+  .demo {
+    margin-top: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 12px 16px;
+  }
+  .demo h2 { margin: 0 0 6px; }
+  .hint { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button {
+    font: inherit;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1px solid #cfc6b8;
+    background: #fff;
+    color: var(--ink);
+    padding: 8px 10px;
+  }
+  button:disabled { opacity: 0.4; }
+  .mode[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 650;
+  }
+  .board {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 72px 1fr;
+    gap: 0;
+    min-height: 240px;
+    margin: 4px 0 8px;
+  }
+  .col[data-side="left"] { grid-column: 1; }
+  .col[data-side="right"] { grid-column: 3; }
+  .col { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; z-index: 1; }
+  .col h3 { margin: 0 0 2px; font-size: 13px; color: var(--muted); font-weight: 650; text-align: center; }
+  .person {
+    background: #fff;
+    border: 1.5px solid #d9d1c4;
+    border-radius: 12px;
+    padding: 6px 8px 6px;
+    min-height: 60px;
+  }
+  .person.active { border-color: #c48a12; background: #fff8e8; box-shadow: 0 0 0 2px #f0d48a; }
+  .person .name { font-size: 20px; font-weight: 700; line-height: 1.2; }
+  .person .prefs { margin-top: 2px; font-size: 13px; color: var(--muted); letter-spacing: 0.02em; }
+  .person .tag { display: inline-block; margin-top: 4px; font-size: 12px; line-height: 1.3; border-radius: 999px; padding: 1px 7px; }
+  .tag.free { background: #f1eee8; color: #5c564c; }
+  .tag.held { background: #e5f4ee; color: var(--held); }
+  .tag.reject { background: #fdecea; color: var(--reject); }
+  .tag.final { background: #e7eef6; color: var(--final); }
+  svg.links { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; overflow: visible; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 2px 0 10px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .swatch { width: 18px; height: 0; border-top: 3px solid; display: inline-block; }
+  .swatch.propose { border-color: var(--propose); border-top-style: dashed; }
+  .swatch.held { border-color: var(--held); }
+  .swatch.reject { border-color: var(--reject); border-top-style: dashed; }
+  .swatch.final { border-color: var(--final); border-top-width: 4px; }
+  .stepmeta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .stepmeta strong { font-size: 16px; }
+  .stepmeta span { color: var(--muted); font-size: 13px; }
+  .caption { margin: 0 0 8px; min-height: 3.2em; }
+  .nav { margin-bottom: 10px; }
+  .status { margin: 0 0 12px; font-size: 14px; color: #3d3a34; }
+  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .nav button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 650; }
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 0; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: #d5cec2; display: block; }
+  .dots i.on { background: var(--accent); }
+  details.sources {
+    margin-top: 26px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 4px 12px;
+  }
+  details.sources summary {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  details.sources ol { margin: 0 0 12px; padding-left: 1.2em; }
+  details.sources li { margin: 0 0 10px; font-size: 14px; line-height: 1.55; }
+  details.sources a { color: var(--accent); word-break: break-all; }
+  .quiz { margin-top: 8px; }
+  .quiz ol { padding-left: 1.3em; margin: 8px 0 0; }
+  .quiz li { margin: 0 0 12px; }
+  .note { color: var(--muted); font-size: 14px; }
+  .empty { padding: 24px 0; color: var(--muted); }
+
+  .roadnet { width: 100%; height: auto; display: block; margin: 2px 0 8px; }
+  .routes { display: grid; gap: 6px; margin: 0 0 8px; }
+  .route {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    align-items: baseline;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 6px 8px;
+    background: #fff;
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  .route b { font-weight: 650; }
+  .route span { color: var(--muted); text-align: right; }
+  .route.on { border-color: #c48a12; background: #fff8e8; }
+  .swatch.narrow { border-color: #b45309; }
+  .swatch.wide { border-color: #1e4d78; }
+  .swatch.short { border-color: #0f6e56; }
+  .swatch.closed { border-color: #9a9286; border-top-style: dashed; }
+  a.back { color: var(--accent); font-size: 14px; text-decoration: none; }
+
+  .cmp { display: grid; gap: 10px; margin: 4px 0 10px; }
+  .grp {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    padding: 8px 10px 10px;
+  }
+  .grp.dim { opacity: 0.45; }
+  .grp h3 { margin: 0 0 6px; font-size: 14px; color: var(--muted); font-weight: 650; display: flex; justify-content: space-between; gap: 8px; }
+  .grp h3 b { color: var(--ink); font-size: 15px; }
+  .row { display: grid; grid-template-columns: 3.2em 1fr 3.6em; align-items: center; gap: 8px; margin: 4px 0; }
+  .row .who { font-size: 14px; font-weight: 650; }
+  .track { height: 18px; background: #f1eee8; border-radius: 6px; overflow: hidden; }
+  .track i { display: block; height: 100%; border-radius: 6px; transition: width 0.35s ease; }
+  .track i.jia { background: #1e4d78; }
+  .track i.yi { background: #b45309; }
+  .row .pct { font-size: 15px; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; }
+  .row .frac { grid-column: 2 / 4; font-size: 12px; color: var(--muted); margin-top: -2px; }
+  .verdict { margin: 6px 0 0; font-size: 13px; }
+  .verdict b.jia { color: #1e4d78; }
+  .verdict b.yi { color: #b45309; }
+  .mix { display: flex; height: 26px; border-radius: 7px; overflow: hidden; margin: 4px 0 2px; font-size: 12px; color: #fff; line-height: 26px; }
+  .mix span { display: block; text-align: center; white-space: nowrap; overflow: hidden; transition: width 0.35s ease; }
+  .mix .new { background: #0f6e56; }
+  .mix .old { background: #8a6a3b; }
+  .mixlab { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+  .formula { margin: 6px 0 0; font-size: 13px; line-height: 1.5; background: #f7f4ee; border-radius: 8px; padding: 6px 8px; }
+  .swatch.jia { border-color: #1e4d78; border-top-width: 6px; }
+  .swatch.yi { border-color: #b45309; border-top-width: 6px; }
+  .swatch.new { border-color: #0f6e56; border-top-width: 6px; }
+  .swatch.old { border-color: #8a6a3b; border-top-width: 6px; }
+  table.mini { width: 100%; border-collapse: collapse; font-size: 12.5px; margin: 4px 0 12px; }
+  table.mini td, table.mini th { white-space: nowrap; }
+  table.mini td:first-child { white-space: nowrap; }
+  table.mini th, table.mini td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: top; }
+  table.mini th { color: var(--muted); font-weight: 650; font-size: 13px; }
+  .fictional { font-size: 14px; color: var(--muted); }
+</style>
+</head>
+<body>
+<main>
+  <p class="series">认知盲区 · 每日拓展 · 2026-12-26</p>
+  <h1>总成功率上升了，为什么每一类都变差了？</h1>
+  <p class="intro">看板上最常见的一行，是一个总数：这一版比上一版高了，或者低了。下面这组数是为了把机制算清楚而设的例子，不是线上真实数据。同一批数据，分类看和合起来看，胜负是反的。</p>
+
+  <section class="demo" id="demo" data-mode="split" data-step="0">
+    <h2>点着看：分类与合计</h2>
+    <p class="hint">先选「分类看」或「合起来看」，再用「下一步」往下走。方案甲、乙各处理 300 次连接。</p>
+    <div class="modes">
+      <button type="button" class="mode" data-mode="split" aria-pressed="true">分类看</button>
+      <button type="button" class="mode" data-mode="total" aria-pressed="false">合起来看</button>
+    </div>
+    <div class="stepmeta"><strong id="stepLabel"></strong><span id="stepCount"></span></div>
+    <p class="caption" id="caption"></p>
+    <div class="nav">
+      <button type="button" id="prev">上一步</button>
+      <button type="button" class="primary" id="next">下一步</button>
+    </div>
+    <div class="cmp" id="cmp"></div>
+    <div class="legend">
+      <span><i class="swatch jia"></i>方案甲</span>
+      <span><i class="swatch yi"></i>方案乙</span>
+      <span><i class="swatch new"></i>新设备</span>
+      <span><i class="swatch old"></i>旧设备</span>
+    </div>
+    <p class="status" id="status"></p>
+    <div class="dots" id="dots"></div>
+    <p class="fictional" style="margin:8px 0 0;">示例数据，为说明机制而设，不是线上真实数据。</p>
+  </section>
+
+  <h2>反转不是算错了，是权重不同</h2>
+  <p>两种连接方案，甲和乙，各自处理 300 次连接。新设备更容易连上，旧设备更难连上。</p>
+  <table class="mini">
+    <thead><tr><th></th><th>新设备</th><th>旧设备</th><th>合计</th></tr></thead>
+    <tbody>
+      <tr><td>方案甲</td><td>90/100 = 90%</td><td>140/200 = 70%</td><td>230/300 ≈ 76.7%</td></tr>
+      <tr><td>方案乙</td><td>170/200 = 85%</td><td>65/100 = 65%</td><td>235/300 ≈ 78.3%</td></tr>
+    </tbody>
+  </table>
+  <p>合计成功率不是两个分类成功率的简单平均，而是按各自的次数加权。甲：(100 × 90% + 200 × 70%) / 300 = 230/300 ≈ 76.7%。乙：(200 × 85% + 100 × 65%) / 300 = 235/300 ≈ 78.3%。</p>
+  <p>甲在每一类里都更好，但甲接到的大多是难例，乙接到的大多是易例。难易程度对成功率的影响，大过方案本身那几个百分点的差距。</p>
+  <p>反转需要两件事同时发生：两边的样本构成差得很远；用来分组的那个因素，本身对结果影响很大。如果新旧设备一样好连，或者两种方案接到的新旧比例差不多，合计就不会翻过来。看到总数变化时，值得先问：变的是每一类里面的表现，还是各类所占的比例？</p>
+  <p>这就是辛普森悖论：一个趋势在若干分组里都成立，把这些组合在一起之后，趋势消失，甚至反过来。爱德华·辛普森在 1951 年的论文里讨论过这类现象；更早的卡尔·皮尔逊和乌德尼·尤尔也提到过类似效应。</p>
+
+  <h2>真实数据里，这件事发生过</h2>
+  <p>肾结石治疗。1986 年，Charig 等人在《英国医学杂志》比较了几种疗法。摘要的合计结果是：开放手术 350 例中成功 273 例，即 78%；经皮肾镜取石 350 例中成功 289 例，即 83%。只看这两个数，后者更好。</p>
+  <p>后来 Julious 和 Mullee 按结石大小重新整理。小结石：开放手术 81/87 = 93%，经皮肾镜 234/270 = 87%。大结石：开放手术 192/263 = 73%，经皮肾镜 55/80 = 69%。两类里开放手术都更高，合起来却更低。原因一样：开放手术更多用在难治的大结石上（350 例里有 263 例），经皮肾镜更多用在较易治的小结石上（350 例里有 270 例）。</p>
+  <p>伯克利 1973 年秋季研究生录取。Bickel、Hammel 和 O'Connell 在 1975 年的《科学》上写道：纳入分析的 12,763 份申请里，男性 8,442 人，约 44% 被录取；女性 4,321 人，约 35% 被录取。只看全校合计，像是对女性不利。</p>
+  <p>按院系拆开后，图景变了。各院系录取难度不同，女性更多申请了较难进入的院系。论文总结说，合计呈现出清楚但具有误导性的、不利于女性申请者的偏向；按院系决策重新合并、校正这一点之后，反而有一个小的、但统计上显著的、偏向女性的结果。</p>
+  <p>两个例子都说明：一个总数可以在算术上完全正确，同时在解释上完全走偏。</p>
+
+  <h2>拆开，也不自动等于真相</h2>
+  <p>「总数不可信，拆开才可信」这条省事的规则本身也会错。辛普森 1951 年的论文还讨论了另一种情况：合理的解释有时反而在合并的数据里。该看分组还是合计，取决于数据是怎样产生的。</p>
+  <p>朱迪亚·珀尔把这一点说得更具体：用来分组的变量应当挡住造成虚假关联的路径，而且它本身不能是被所研究的那个原因影响出来的结果。只看数据本身，决定不了该看哪一层。</p>
+  <p>放回连接问题：如果「新设备还是旧设备」在连接开始之前就已确定，并且它既影响成功率，又影响这次连接落到哪一种方案上，按设备新旧拆开，是在比较同类条件下的方案。</p>
+  <p>如果分组因素是连接过程中才出现、并且被方案本身改变的结果，按它拆开就可能把效果拆碎。例如失败之后系统会重试。重试是结果的一部分，不是事先给定的背景。把「重试过」和「没重试」分开比较，看到的差异可能只是在重复描述失败本身。</p>
+  <p>更稳妥的顺序不是「永远看总数」或「永远拆开」，而是先问：这个分组因素，是改动之前就存在的背景，还是改动之后才出现的结果？</p>
+
+  <h2>和前两天的问题有什么不同</h2>
+  <p>前两天讨论的是规则怎样改变人的选择。今天的问题发生在选择已经做完、数字已经汇总之后。一个上升的总成功率，可能来自每一类都变好，也可能只是因为更容易成功的那一类变多了。这两种情况，对下一步该改什么，含义完全不同。</p>
+
+  <details class="sources">
+    <summary>参考来源</summary>
+    <ol>
+      <li>Simpson, E. H. (1951). The Interpretation of Interaction in Contingency Tables. <em>Journal of the Royal Statistical Society, Series B</em>, 13(2), 238–241. 现象的早期系统讨论。条目说明见：<a href="https://en.wikipedia.org/wiki/Simpson%27s_paradox" rel="noopener noreferrer">辛普森悖论</a></li>
+      <li>Wikipedia: Simpson's paradox. 定义；肾结石分组表；以及「该看分组还是合计，取决于数据如何产生」，并概述珀尔的条件。<a href="https://en.wikipedia.org/wiki/Simpson%27s_paradox" rel="noopener noreferrer">辛普森悖论条目</a></li>
+      <li>Charig, C. R., Webb, D. R., Payne, S. R. &amp; Wickham, J. E. (1986). Comparison of treatment of renal calculi by open surgery, percutaneous nephrolithotomy, and extracorporeal shockwave lithotripsy. <em>BMJ</em>, 292(6524), 879–882. 摘要给出合计成功数：开放手术 273/350（78%），经皮肾镜 289/350（83%）。<a href="https://www.ncbi.nlm.nih.gov/pmc/articles/PMC1339981/" rel="noopener noreferrer">Charig 等，1986</a></li>
+      <li>Julious, S. A. &amp; Mullee, M. A. (1994). Confounding and Simpson's paradox. <em>BMJ</em>, 309(6967), 1480–1481. 按结石大小整理上述数据。原文页面这次未能打开全文，分组数字依据维基百科对该文的转述，并与 Wikimedia Commons 图注一致。<a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2541623/" rel="noopener noreferrer">Julious 与 Mullee，1994</a>；<a href="https://commons.wikimedia.org/wiki/File:Simpson%27s_paradox_in_kidney_stone_treatment_data.svg" rel="noopener noreferrer">肾结石数据图注</a></li>
+      <li>Bickel, P. J., Hammel, E. A. &amp; O'Connell, J. W. (1975). Sex Bias in Graduate Admissions: Data from Berkeley. <em>Science</em>, 187(4175), 398–404. 全校合计约 44% 对 35%；总结指出合计偏向具有误导性，校正院系申请差异后有小的、统计上显著的偏向女性的结果。<a href="https://homepages.dcc.ufmg.br/~assuncao/EstatCC/Slides/Extra/Bickel-SexBias.pdf" rel="noopener noreferrer">Bickel 等，1975</a>（<a href="https://www.jstor.org/stable/1739581" rel="noopener noreferrer">JSTOR</a>）</li>
+    </ol>
+  </details>
+
+  <h2 class="quiz">检验一下</h2>
+  <p class="note">请在聊天里作答。</p>
+  <ol>
+    <li>在文中的连接例子里，新设备上方案甲和方案乙谁的成功率更高？旧设备上呢？合计呢？</li>
+    <li>方案甲在两类设备上都更好，合计却更低。方案甲的 300 次连接里，旧设备占多少次？方案乙的 300 次里，旧设备占多少次？这个差别为什么会把合计拉向方案乙？</li>
+    <li>如果用来分组的因素，是被所评价的改动本身造成的结果，而不是改动之前就存在的背景，按这个因素拆开之后的比较，是否一定比合计更接近真实效果？</li>
+  </ol>
+</main>
+<script>
+(function () {
+  var data = {
+    jia: { name: "方案甲", neu: { ok: 90, n: 100 }, old: { ok: 140, n: 200 } },
+    yi: { name: "方案乙", neu: { ok: 170, n: 200 }, old: { ok: 65, n: 100 } }
+  };
+  function pct(ok, n) { return ok / n * 100; }
+  function fmt(x) { return (Math.round(x * 10) / 10).toFixed(1).replace(/\.0$/, "") + "%"; }
+  function total(s) { return { ok: s.neu.ok + s.old.ok, n: s.neu.n + s.old.n }; }
+
+  var modes = {
+    split: [
+      { label: "新设备", view: "new", caption: "只看新设备。方案甲 90/100 = 90%，方案乙 170/200 = 85%。甲更高。" },
+      { label: "旧设备", view: "old", caption: "只看旧设备。方案甲 140/200 = 70%，方案乙 65/100 = 65%。甲也更高。" },
+      { label: "两类并排", view: "both", caption: "分类看：新设备上甲更好，旧设备上甲也更好。" }
+    ],
+    total: [
+      { label: "先看构成", view: "mix", caption: "两种方案各 300 次。甲里旧设备 200 次，乙里旧设备只有 100 次。两边接到的难易比例差得很远。" },
+      { label: "加上权重", view: "weight", caption: "合计按次数加权，不是两个分类成功率的简单平均。甲被更难连的旧设备拉低，乙被更容易连的新设备抬高。" },
+      { label: "合计结果", view: "sum", caption: "甲 230/300 ≈ 76.7%，乙 235/300 ≈ 78.3%。合计里乙更高，和分类里的胜负相反。" }
+    ]
+  };
+
+  var demo = document.getElementById("demo");
+  var mode = "split";
+  var step = 0;
+
+  function rateRow(who, cls, cell) {
+    var p = pct(cell.ok, cell.n);
+    return '<div class="row"><span class="who">' + who + '</span><div class="track"><i class="' + cls + '" style="width:' + p + '%"></i></div><span class="pct">' + fmt(p) + '</span><span class="frac">' + cell.ok + '/' + cell.n + '</span></div>';
+  }
+  function group(title, a, b, verdict) {
+    return '<div class="grp"><h3><b>' + title + '</b></h3>' + rateRow("甲", "jia", a) + rateRow("乙", "yi", b) + '<p class="verdict">' + verdict + '</p></div>';
+  }
+  function mixBlock(s, clsName) {
+    var nn = s.neu.n, on = s.old.n, n = nn + on;
+    return '<div class="grp"><h3><b>' + s.name + '</b><span>' + n + ' 次</span></h3>' +
+      '<div class="mix"><span class="new" style="width:' + (nn / n * 100) + '%">新 ' + nn + '</span><span class="old" style="width:' + (on / n * 100) + '%">旧 ' + on + '</span></div>' +
+      '<div class="mixlab"><span>新设备 ' + nn + '/' + n + '</span><span>旧设备 ' + on + '/' + n + '</span></div></div>';
+  }
+
+  function render() {
+    var steps = modes[mode];
+    var st = steps[step];
+    demo.dataset.mode = mode;
+    demo.dataset.step = String(step);
+    document.querySelectorAll(".mode").forEach(function (b) {
+      b.setAttribute("aria-pressed", b.dataset.mode === mode ? "true" : "false");
+    });
+    document.getElementById("stepLabel").textContent = st.label;
+    document.getElementById("stepCount").textContent = (step + 1) + " / " + steps.length;
+    document.getElementById("caption").textContent = st.caption;
+    document.getElementById("prev").disabled = step === 0;
+    document.getElementById("next").disabled = step === steps.length - 1;
+
+    var html = "";
+    var status = "";
+    if (st.view === "new") {
+      html = group("新设备", data.jia.neu, data.yi.neu, '新设备上 <b class="jia">甲更高</b>：90% 对 85%。');
+      status = "分类看 · 甲在这一类更好";
+    } else if (st.view === "old") {
+      html = group("旧设备", data.jia.old, data.yi.old, '旧设备上 <b class="jia">甲更高</b>：70% 对 65%。');
+      status = "分类看 · 甲在这一类也更好";
+    } else if (st.view === "both") {
+      html = group("新设备", data.jia.neu, data.yi.neu, '甲 90% ＞ 乙 85%') + group("旧设备", data.jia.old, data.yi.old, '甲 70% ＞ 乙 65%');
+      status = "分类里，两类都是甲更好";
+    } else if (st.view === "mix") {
+      html = mixBlock(data.jia) + mixBlock(data.yi);
+      status = "甲：旧设备 200/300 · 乙：旧设备 100/300";
+    } else if (st.view === "weight") {
+      html = mixBlock(data.jia) + '<p class="formula">甲 = (100 × 90% + 200 × 70%) / 300 = 230/300 ≈ 76.7%<br>若简单平均：(90% + 70%) / 2 = 80%</p>' +
+        mixBlock(data.yi) + '<p class="formula">乙 = (200 × 85% + 100 × 65%) / 300 = 235/300 ≈ 78.3%<br>若简单平均：(85% + 65%) / 2 = 75%</p>';
+      status = "简单平均仍是甲更高；按次数加权后才反过来";
+    } else {
+      var ta = total(data.jia), tb = total(data.yi);
+      html = group("合计 · 各 300 次", ta, tb, '合计里 <b class="yi">乙更高</b>：约 78.3% 对约 76.7%。');
+      html += '<div class="grp"><h3><b>对照：分类看</b></h3><p class="verdict" style="margin:0">新设备：甲 90/100 = 90%，乙 170/200 = 85%。<br>旧设备：甲 140/200 = 70%，乙 65/100 = 65%。<br>两类里都是 <b class="jia">甲更高</b>。</p></div>';
+      status = "合起来看 · 乙更高，和分类相反";
+    }
+    document.getElementById("cmp").innerHTML = html;
+    document.getElementById("status").textContent = status;
+    var dots = document.getElementById("dots");
+    dots.replaceChildren();
+    steps.forEach(function (_, i) {
+      var d = document.createElement("i");
+      if (i === step) d.className = "on";
+      dots.appendChild(d);
+    });
+  }
+
+  document.querySelectorAll(".mode").forEach(function (b) {
+    b.addEventListener("click", function () {
+      mode = b.dataset.mode;
+      step = 0;
+      render();
+    });
+  });
+  document.getElementById("prev").addEventListener("click", function () { if (step > 0) { step--; render(); } });
+  document.getElementById("next").addEventListener("click", function () { if (step < modes[mode].length - 1) { step++; render(); } });
+  render();
+})();
+</script>
+</body>
+</html>
