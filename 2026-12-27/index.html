@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>看得见的弹孔，为什么会指错地方？</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --ink: #1c1b19;
+    --muted: #5e5a53;
+    --card: #fffdf9;
+    --line: #e3ddd2;
+    --accent: #1e4d78;
+    --held: #0f6e56;
+    --reject: #b42318;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  main { max-width: 430px; margin: 0 auto; padding: 20px 16px 48px; }
+  .series { margin: 0 0 6px; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
+  h1 { margin: 0 0 12px; font-size: 24px; line-height: 1.35; font-weight: 700; }
+  h2 { margin: 28px 0 8px; font-size: 20px; line-height: 1.4; }
+  p { margin: 0 0 10px; }
+  .intro { color: #2c2a26; }
+  .demo {
+    margin-top: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 12px 16px;
+  }
+  .demo h2 { margin: 0 0 6px; }
+  .hint { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button {
+    font: inherit;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1px solid #cfc6b8;
+    background: #fff;
+    color: var(--ink);
+    padding: 8px 10px;
+  }
+  button:disabled { opacity: 0.4; }
+  .mode[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 650;
+  }
+  .stepmeta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .stepmeta strong { font-size: 16px; }
+  .stepmeta span { color: var(--muted); font-size: 13px; }
+  .caption { margin: 0 0 8px; min-height: 3.2em; }
+  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .nav button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 650; }
+  .status { margin: 0 0 12px; font-size: 14px; color: #3d3a34; }
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 0; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: #d5cec2; display: block; }
+  .dots i.on { background: var(--accent); }
+  details.sources {
+    margin-top: 26px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 4px 12px;
+  }
+  details.sources summary {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  details.sources ol { margin: 0 0 12px; padding-left: 1.2em; }
+  details.sources li { margin: 0 0 10px; font-size: 14px; line-height: 1.55; }
+  details.sources a { color: var(--accent); word-break: break-all; }
+  .quiz { margin-top: 8px; }
+  .quiz ol { padding-left: 1.3em; margin: 8px 0 0; }
+  .quiz li { margin: 0 0 12px; }
+  .note { color: var(--muted); font-size: 14px; }
+  .plane { width: 100%; height: auto; display: block; margin: 2px 0 6px; }
+  .counts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 4px 0 8px; }
+  .counts .box {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: #fff;
+    padding: 8px 8px 8px;
+    min-width: 0;
+  }
+  .counts .box.on { border-color: #c48a12; background: #fff8e8; }
+  .counts h3 { margin: 0 0 4px; font-size: 14px; color: var(--muted); font-weight: 650; }
+  .counts .big { font-size: 22px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .counts .sub { margin: 2px 0 0; font-size: 12.5px; color: #3d3a34; line-height: 1.4; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 2px 0 8px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+  .dot.back { background: #1e4d78; }
+  .dot.lost { background: #b42318; }
+  .dot.out { background: #cfc6b8; }
+  table.mini { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 12px; }
+  table.mini th, table.mini td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: top; }
+  table.mini th { color: var(--muted); font-weight: 650; }
+  .fictional { font-size: 14px; color: var(--muted); }
+  a.back { color: var(--accent); font-size: 14px; text-decoration: none; }
+
+  .grids { display: grid; gap: 8px; margin: 2px 0 8px; }
+  .gbox { border: 1px solid var(--line); border-radius: 12px; background: #fff; padding: 8px; }
+  .gbox.on { border-color: #c48a12; background: #fff8e8; }
+  .gbox h3 { margin: 0 0 6px; font-size: 13px; color: var(--muted); font-weight: 650; }
+  .grid { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; }
+  .grid i { display: block; aspect-ratio: 1; border-radius: 3px; background: #e7e1d6; }
+  .grid i.back { background: #1e4d78; }
+  .grid i.lost { background: #b42318; }
+  .grid i.hide { background: #efeae1; }
+  .grid i.out { background: #b7b0a4; }
+  .dot.hide { background: #efeae1; border: 1px solid #d5cec2; }
+</style>
+</head>
+<body>
+<main>
+  <p class="series">认知盲区 · 每日拓展 · 2026-12-27</p>
+  <p style="margin:0 0 8px;"><a class="back" href="../">阅读目录</a></p>
+  <h1>看得见的弹孔，为什么会指错地方？</h1>
+  <p class="intro">排查连接问题时，手里通常是已经传回来的日志。下面这组飞机数字是为了把机制算清楚而设的例子，不是战时统计。只检查飞回来的飞机，弹孔最多的地方，不一定是最该加固的地方。</p>
+
+  <section class="demo" id="demo" data-mode="seen" data-step="0">
+    <h2>点着看：返航的，和没回来的</h2>
+    <p class="hint">先选「只看返航」或「算上未返航」，再用「下一步」往下走。100 架出击，机身、发动机各假设被打中 50 架。</p>
+    <div class="modes">
+      <button type="button" class="mode" data-mode="seen" aria-pressed="true">只看返航</button>
+      <button type="button" class="mode" data-mode="all" aria-pressed="false">算上未返航</button>
+    </div>
+    <div class="stepmeta"><strong id="stepLabel"></strong><span id="stepCount"></span></div>
+    <p class="caption" id="caption"></p>
+    <div class="nav">
+      <button type="button" id="prev">上一步</button>
+      <button type="button" class="primary" id="next">下一步</button>
+    </div>
+    <div id="grids" class="grids-wrap"></div>
+    <div class="counts" id="counts"></div>
+    <div class="legend">
+      <span><i class="dot back"></i>回来了</span>
+      <span><i class="dot lost"></i>没有回来</span>
+      <span><i class="dot out"></i>尚未区分</span><span><i class="dot hide"></i>没回来、未显示</span>
+    </div>
+    <p class="status" id="status"></p>
+    <div class="dots" id="dots"></div>
+    <p class="fictional" style="margin:8px 0 0;">示例数据，为说明机制而设，不是战时统计。</p>
+  </section>
+
+  <h2>弹孔多，不等于更危险</h2>
+  <p>设想 100 架飞机出击。为了简单，假设每架只被打中一处：50 架打中机身，50 架打中发动机。</p>
+  <table class="mini">
+    <thead><tr><th></th><th>被打中</th><th>回来</th><th>没回来</th></tr></thead>
+    <tbody>
+      <tr><td>机身</td><td>50</td><td>45</td><td>5</td></tr>
+      <tr><td>发动机</td><td>50</td><td>10</td><td>40</td></tr>
+      <tr><td>合计</td><td>100</td><td>55</td><td>45</td></tr>
+    </tbody>
+  </table>
+  <p>回来的 55 架里，机身有弹孔的 45 架，发动机有弹孔的 10 架。只检查回来的飞机，机身弹孔明显更多。按「哪里弹孔多，哪里就该先加固」的直觉，会先加固机身。</p>
+  <p>把没回来的算进去：机身被打中后没有回来的是 5/50 = 10%，发动机被打中后没有回来的是 40/50 = 80%。发动机上的弹孔少，不是因为那里不容易中弹。例子里两边各被打中 50 次。弹孔少，是因为中弹的发动机大多没能把弹孔带回来。</p>
+  <p>这就是生存者偏差：只根据通过了某个筛选过程的对象下结论，而忽略没有通过的对象。筛选如果和你想了解的结果有关，留下来的样本就会偏向一边。</p>
+
+  <h2>故事和备忘录不是同一件事</h2>
+  <p>第二次世界大战期间，哥伦比亚大学统计研究组的亚伯拉罕·瓦尔德写过一组备忘录，讨论怎样根据幸存飞机上的损伤，估计各部位有多脆弱。备忘录写于 1943 年，1980 年由美国海军分析中心重印。</p>
+  <p>流传很广的故事说，军方准备给弹孔最密的地方加装甲，瓦尔德则主张加在几乎没有弹孔的地方。美国数学会的一篇文章提醒，这个故事里最精彩的对话缺乏证据。备忘录本身很技术，也没有写成一份装甲施工建议。</p>
+  <p>同一篇文章转引 W. Allen Wallis 的说明：军方倾向于保护返航飞机上弹孔最多的部位；瓦尔德假定战斗中的命中在飞机上大致均匀分布。打在更脆弱部位的命中，较少出现在返航飞机上，因为被打中这些部位的飞机更不容易回来。他据此设计了估计各部位脆弱程度的方法。</p>
+
+  <h2>少，不等于更危险</h2>
+  <p>「返航飞机上某处弹孔少」，本身还不能直接推出「打中那里更致命」。如果某个部位本来就很小、很少暴露，弹孔少可能只是因为本来就很少被打中。</p>
+  <p>要比较的不是哪里弹孔最少，而是：返航飞机上看到的弹孔，比这个部位按暴露程度应当出现的弹孔少了多少。少掉的那一部分，才提示有些命中没有随飞机回来。损失了多少架，也是信息。瓦尔德的方法处理的，是幸存飞机的损伤，加上没有返回的数量，再加一个关于命中如何分布的假定。</p>
+
+  <h2>日志里也有飞不回来的飞机</h2>
+  <p>一次连接如果失败得很早，应用在日志写完或上传之前就退出，这份失败可能到不了用来分析的日志库。能被逐条打开的失败，更多是失败之后仍然完成了记录和上传的情况。日志里最常见的失败形态，不一定是全体失败里最常见的形态。</p>
+  <p>这不是说日志没用，而是说日志已经经过了一次「能不能被留下」的筛选。值得先问：谁没有出现在这份样本里？他们缺席，是不是和故障本身有关？</p>
+  <p>用户反馈也类似。主动来报问题的人，是还在用、并且找得到反馈入口的人。已经放弃或卸载的人，不会出现在反馈列表里。</p>
+  <p>维基百科还记过一个被提出来的解释：1987 年有研究称，从低于六层坠落而仍存活的猫，伤势比从六层以上坠落而仍存活的猫更重。1996 年《The Straight Dope》提出，坠落致死的猫较少被送到兽医那里，高层坠落中死亡的猫可能没有进入样本。这是解释提议，不是已经证实的结论。</p>
+
+  <h2>和昨天的问题有什么不同</h2>
+  <p>辛普森悖论问的是：同一批已经在手里的数据，分组看和合起来看，趋势为什么会反。今天问的是：有一部分对象根本没进到数据里，而且缺席的原因正好和你关心的结果有关。前者是构成比例改变了合计；后者是样本在入口处就被筛过。</p>
+
+  <details class="sources">
+    <summary>参考来源</summary>
+    <ol>
+      <li>Wikipedia: Survivorship bias. 定义：只根据通过筛选的对象下结论，忽略未通过者。二战部分写明瓦尔德根据幸存飞机的损伤估计各部位脆弱程度。猫的高层坠落一段写明，生存者偏差是 1996 年被提出的另一种解释。<a href="https://en.wikipedia.org/wiki/Survivorship_bias" rel="noopener noreferrer">生存者偏差条目</a></li>
+      <li>Casselman, Bill. The Legend of Abraham Wald. American Mathematical Society Feature Column，2016 年 6 月。指出流行故事中的关键对话缺乏证据；并转引 Wallis：军方倾向于保护返航飞机上弹孔最多的部位，瓦尔德假定命中大致均匀分布，更脆弱部位的命中较少出现在返航飞机上。<a href="https://www.ams.org/publicoutreach/feature-column/fc-2016-06" rel="noopener noreferrer">美国数学会：The Legend of Abraham Wald</a></li>
+      <li>Wald, Abraham. A Method of Estimating Plane Vulnerability Based on Damage of Survivors. Statistical Research Group, Columbia University, 1943；Center for Naval Analyses 于 1980 年重印。页面说明这是 1943 年的八份备忘录，讨论如何根据幸存飞机的损伤估计飞机各部位的脆弱程度。<a href="https://www.cna.org/analyses/1980/a-method-of-estimating-plane-vulnerability" rel="noopener noreferrer">CNA 重印说明</a></li>
+    </ol>
+  </details>
+
+  <h2 class="quiz">检验一下</h2>
+  <p class="note">请在聊天里作答。</p>
+  <ol>
+    <li>例子里，机身被打中的 50 架中有多少架没有回来？发动机被打中的 50 架中有多少架没有回来？哪一处被打中后，没有回来的比例更高？</li>
+    <li>只看回来的 55 架时，机身有弹孔的有多少架，发动机有弹孔的有多少架？如果只按返航飞机上哪里弹孔多来决定先加固哪里，会先加固哪一处？</li>
+    <li>如果某个部位暴露面积本来就小，返航飞机上这个部位弹孔少，是否就能断定打中这里更致命？判断时还要拿什么来比较？</li>
+  </ol>
+</main>
+<script>
+(function () {
+  var modes = {
+    seen: [
+      { label: "出发", view: "depart", caption: "100 架出击。为了简单，假设机身被打中 50 架，发动机被打中 50 架。这时还没有筛选。" },
+      { label: "只留下返航的", view: "returned", caption: "回来的一共 55 架。机身有弹孔的 45 架，发动机有弹孔的 10 架。没回来的飞机不在检查台上。" },
+      { label: "弹孔看起来在哪", view: "holes", caption: "只看返航飞机，机身弹孔比发动机多。若按弹孔多少决定先加固哪里，目光会落在机身。" }
+    ],
+    all: [
+      { label: "补上没回来的", view: "missing", caption: "没回来的有 45 架。机身被打中后没回来 5 架，发动机被打中后没回来 40 架。" },
+      { label: "各自没回来的比例", view: "rate", caption: "机身：5/50 = 10% 没回来。发动机：40/50 = 80% 没回来。两边被打中的次数一样，都是 50。" },
+      { label: "弹孔少的地方", view: "why", caption: "返航飞机上发动机弹孔少，不是因为那里少被打中。中弹的发动机，大多没能把弹孔带回来。" }
+    ]
+  };
+  var mode = "seen";
+  var step = 0;
+  var demo = document.getElementById("demo");
+
+  function grid(returned, lost, hideLost) {
+    var cells = [];
+    var i;
+    for (i = 0; i < returned; i++) cells.push("back");
+    for (i = 0; i < lost; i++) cells.push(hideLost ? "hide" : "lost");
+    while (cells.length < 50) cells.push("hide");
+    var html = '<div class="grid">';
+    for (i = 0; i < 50; i++) html += '<i class="' + cells[i] + '"></i>';
+    return html + "</div>";
+  }
+
+  function gridNeutral() {
+    var html = '<div class="grid">';
+    for (var i = 0; i < 50; i++) html += '<i class="out"></i>';
+    return html + "</div>";
+  }
+
+  function plane(view) {
+    var fuseR = 50, fuseL = 0, engR = 50, engL = 0, hide = true, fuseOn = false, engOn = false, depart = false;
+    if (view === "depart") { fuseR = 50; engR = 50; hide = true; depart = true; }
+    else if (view === "returned" || view === "holes") { fuseR = 45; fuseL = 5; engR = 10; engL = 40; hide = true; fuseOn = view === "holes"; }
+    else { fuseR = 45; fuseL = 5; engR = 10; engL = 40; hide = false; engOn = true; }
+    if (depart) {
+      return '<div class="grids">'
+        + '<div class="gbox"><h3>机身 · 被打中的 50 架</h3>' + gridNeutral() + '</div>'
+        + '<div class="gbox"><h3>发动机 · 被打中的 50 架</h3>' + gridNeutral() + '</div>'
+        + '</div>';
+    }
+    return '<div class="grids">'
+      + '<div class="gbox' + (fuseOn ? " on" : "") + '"><h3>机身 · 被打中的 50 架</h3>' + grid(fuseR, fuseL, hide) + '</div>'
+      + '<div class="gbox' + (engOn ? " on" : "") + '"><h3>发动机 · 被打中的 50 架</h3>' + grid(engR, engL, hide) + '</div>'
+      + '</div>';
+  }
+
+  function box(title, big, sub, on) {
+    return '<div class="box' + (on ? " on" : "") + '"><h3>' + title + '</h3><div class="big">' + big + '</div><p class="sub">' + sub + '</p></div>';
+  }
+
+  function counts(view) {
+    if (view === "depart") return box("机身被打中", "50", "尚未区分回没回来", false) + box("发动机被打中", "50", "尚未区分回没回来", false);
+    if (view === "returned") return box("返航 · 机身弹孔", "45", "没回来的 5 架不在这里", true) + box("返航 · 发动机弹孔", "10", "没回来的 40 架不在这里", false);
+    if (view === "holes") return box("返航 · 机身弹孔", "45", "返航样本里更多", true) + box("返航 · 发动机弹孔", "10", "返航样本里更少", false);
+    if (view === "missing") return box("机身 · 没回来", "5", "机身回来 45", false) + box("发动机 · 没回来", "40", "发动机回来 10", true);
+    if (view === "rate") return box("机身没回来", "10%", "5 / 50", false) + box("发动机没回来", "80%", "40 / 50", true);
+    return box("返航看到的发动机弹孔", "10", "被打中的发动机有 50 架", false) + box("发动机没回来", "40", "弹孔没有被带回来", true);
+  }
+
+  function status(view) {
+    if (view === "depart") return "两边各被打中 50 架。差别要到返航之后才出现。";
+    if (view === "returned" || view === "holes") return "检查台上只有回来的 55 架。";
+    if (view === "missing") return "把没回来的 45 架补回图里。红色格子表示没有回来。";
+    if (view === "rate") return "比较的是：被打中之后，有多大比例没有回来。";
+    return "返航样本里的弹孔，是被筛选之后剩下的。";
+  }
+
+  function render() {
+    var list = modes[mode];
+    if (step >= list.length) step = list.length - 1;
+    if (step < 0) step = 0;
+    var cur = list[step];
+    demo.dataset.mode = mode;
+    demo.dataset.step = String(step);
+    document.getElementById("stepLabel").textContent = cur.label;
+    document.getElementById("stepCount").textContent = (step + 1) + " / " + list.length;
+    document.getElementById("caption").textContent = cur.caption;
+    document.getElementById("grids").innerHTML = plane(cur.view);
+    document.getElementById("counts").innerHTML = counts(cur.view);
+    document.getElementById("status").textContent = status(cur.view);
+    document.getElementById("prev").disabled = step === 0;
+    document.getElementById("next").disabled = step === list.length - 1;
+    var dotsEl = document.getElementById("dots");
+    dotsEl.innerHTML = "";
+    for (var i = 0; i < list.length; i++) {
+      var d = document.createElement("i");
+      if (i === step) d.className = "on";
+      dotsEl.appendChild(d);
+    }
+    var buttons = document.querySelectorAll(".mode");
+    for (var b = 0; b < buttons.length; b++) {
+      buttons[b].setAttribute("aria-pressed", buttons[b].getAttribute("data-mode") === mode ? "true" : "false");
+    }
+  }
+
+  document.getElementById("prev").addEventListener("click", function () { step -= 1; render(); });
+  document.getElementById("next").addEventListener("click", function () { step += 1; render(); });
+  var buttons = document.querySelectorAll(".mode");
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener("click", function () {
+      mode = this.getAttribute("data-mode");
+      step = 0;
+      render();
+    });
+  }
+  render();
+})();
+</script>
+</body>
+</html>
