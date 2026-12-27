@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>还空着一成，为什么已经排起长队？</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --ink: #1c1b19;
+    --muted: #5e5a53;
+    --card: #fffdf9;
+    --line: #e3ddd2;
+    --accent: #1e4d78;
+    --held: #0f6e56;
+    --reject: #b42318;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  main { max-width: 430px; margin: 0 auto; padding: 20px 16px 48px; }
+  .series { margin: 0 0 6px; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
+  h1 { margin: 0 0 12px; font-size: 24px; line-height: 1.35; font-weight: 700; }
+  h2 { margin: 28px 0 8px; font-size: 20px; line-height: 1.4; }
+  p { margin: 0 0 10px; }
+  .intro { color: #2c2a26; }
+  .demo {
+    margin-top: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 12px 16px;
+  }
+  .demo h2 { margin: 0 0 6px; }
+  .hint { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button {
+    font: inherit;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1px solid #cfc6b8;
+    background: #fff;
+    color: var(--ink);
+    padding: 8px 10px;
+  }
+  button:disabled { opacity: 0.4; }
+  .mode[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 650;
+  }
+  .stepmeta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .stepmeta strong { font-size: 16px; }
+  .stepmeta span { color: var(--muted); font-size: 13px; }
+  .caption { margin: 0 0 8px; min-height: 3.2em; }
+  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .nav button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 650; }
+  .status { margin: 0 0 12px; font-size: 14px; color: #3d3a34; }
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 0; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: #d5cec2; display: block; }
+  .dots i.on { background: var(--accent); }
+  details.sources {
+    margin-top: 26px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 4px 12px;
+  }
+  details.sources summary {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  details.sources ol { margin: 0 0 12px; padding-left: 1.2em; }
+  details.sources li { margin: 0 0 10px; font-size: 14px; line-height: 1.55; }
+  details.sources a { color: var(--accent); word-break: break-all; }
+  .quiz { margin-top: 8px; }
+  .quiz ol { padding-left: 1.3em; margin: 8px 0 0; }
+  .quiz li { margin: 0 0 12px; }
+  .note { color: var(--muted); font-size: 14px; }
+  table.mini { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 12px; }
+  table.mini th, table.mini td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: top; }
+  table.mini th { color: var(--muted); font-weight: 650; }
+  .fictional { font-size: 14px; color: var(--muted); }
+  a.back { color: var(--accent); font-size: 14px; text-decoration: none; }
+  .meter { margin: 4px 0 10px; }
+  .meter .lab { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .track { height: 16px; border-radius: 999px; background: #e7e1d6; overflow: hidden; display: flex; }
+  .track .busy { background: #1e4d78; height: 100%; }
+  .track .idle { background: #d7e4c8; height: 100%; }
+  .bars { display: grid; gap: 7px; margin: 6px 0 8px; }
+  .barrow { display: grid; grid-template-columns: 46px 1fr 76px; gap: 6px; align-items: center; }
+  .barrow span { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .barrow .val { text-align: right; font-weight: 650; white-space: nowrap; }
+  .bartrack { height: 14px; background: #efeae1; border-radius: 4px; overflow: hidden; }
+  .bartrack i { display: block; height: 100%; background: #c5bbaa; border-radius: 4px; min-width: 0; }
+  .barrow.on .bartrack i { background: #1e4d78; }
+  .barrow.on span { color: #1e4d78; font-weight: 700; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 2px 0 8px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .sw.busy { background: #1e4d78; }
+  .sw.idle { background: #d7e4c8; border: 1px solid #c5d4b4; }
+</style>
+</head>
+<body>
+<main>
+  <p class="series">认知盲区 · 每日拓展 · 2026-12-28</p>
+  <p style="margin:0 0 8px;"><a class="back" href="../">阅读目录</a></p>
+  <h1>还空着一成，为什么已经排起长队？</h1>
+  <p class="intro">处理请求的一侧如果大部分时间都在忙，请求就会排队。利用率 90% 看起来还空着一成，等待却不一定只多一点。下面的数字是为了把机制算清楚而设的例子，不是线上实测。</p>
+
+  <section class="demo" id="demo" data-mode="random" data-step="0">
+    <h2>点着看：利用率升高时，等待怎么变</h2>
+    <p class="hint">先选「随机波动」或「几乎没有波动」，再用「下一步」提高利用率。平均服务时间按 1 秒计。</p>
+    <div class="modes">
+      <button type="button" class="mode" data-mode="random" aria-pressed="true">随机波动</button>
+      <button type="button" class="mode" data-mode="steady" aria-pressed="false">几乎没有波动</button>
+    </div>
+    <div class="stepmeta"><strong id="stepLabel"></strong><span id="stepCount"></span></div>
+    <p class="caption" id="caption"></p>
+    <div class="nav">
+      <button type="button" id="prev">上一步</button>
+      <button type="button" class="primary" id="next">下一步</button>
+    </div>
+    <div class="meter">
+      <div class="lab"><span>服务台时间</span><span id="utilText"></span></div>
+      <div class="track" aria-hidden="true"><div class="busy" id="busyBar"></div><div class="idle" id="idleBar"></div></div>
+    </div>
+    <div class="legend">
+      <span><i class="sw busy"></i>平均在忙</span>
+      <span><i class="sw idle"></i>平均空闲</span>
+    </div>
+    <div class="bars" id="bars"></div>
+    <p class="status" id="status"></p>
+    <div class="dots" id="dots"></div>
+    <p class="fictional" style="margin:8px 0 0;">示例数据，为说明机制而设，不是线上实测。</p>
+  </section>
+
+  <h2>空着一成，不等于只慢一成</h2>
+  <p>把处理位置想成只有一个服务台。每个请求平均需要 1 秒。利用率是服务台平均有多大比例的时间在忙。</p>
+  <p>在 M/M/1 模型里，到达随机发生，服务时间也有波动，只有一个服务台。平均排队等待等于 ρ / (1 − ρ) 乘以平均服务时间。服务时间是 1 秒时：</p>
+  <table class="mini">
+    <thead><tr><th>利用率</th><th>平均排队等待</th><th>平均总时间</th></tr></thead>
+    <tbody>
+      <tr><td>50%</td><td>1 秒</td><td>2 秒</td></tr>
+      <tr><td>70%</td><td>约 2.33 秒</td><td>约 3.33 秒</td></tr>
+      <tr><td>80%</td><td>4 秒</td><td>5 秒</td></tr>
+      <tr><td>90%</td><td>9 秒</td><td>10 秒</td></tr>
+      <tr><td>95%</td><td>19 秒</td><td>20 秒</td></tr>
+    </tbody>
+  </table>
+  <p>从 80% 到 90%，利用率只增加 10 个百分点，平均排队等待从 4 秒到 9 秒。从 90% 到 95%，再增加 5 个百分点，等待从 9 秒到 19 秒。空闲的那一小段，是用来吸收随机扎堆的空隙。利用率越高，空隙越少，一次扎堆越容易撞上前面还没处理完的请求。</p>
+  <p>平均总时间是排队等待加上服务时间。不要把这两个数混成一个。</p>
+
+  <h2>等待变长，不只因为忙</h2>
+  <p>上面的倍数，来自到达和服务都有随机波动的情形。金曼公式把平均排队等待近似写成三项相乘：利用率项 ρ / (1 − ρ)，波动项，以及平均服务时间。波动项是到达间隔和服务时间的变异系数平方的平均。变异系数是标准差除以平均值。</p>
+  <p>随机情形下，这两个变异系数都是 1，波动项等于 1，就回到前面的倍数。如果两边的波动都变成 0，波动项也是 0，这个近似给出的平均排队等待是 0。利用率高本身并不自动等于长队。长队来自「忙」和「波动」叠在一起。</p>
+  <p>金曼公式是近似，通常被认为相当准确，尤其在系统接近饱和时。M/M/1 只在利用率低于 100% 时才有稳定的平均队长。如果平均到达不慢于平均服务完成，队列会越积越长。</p>
+
+  <h2>从电话交换到连接耗时</h2>
+  <p>排队论起源于丹麦数学家埃尔朗对电话通话的研究。他在 1909 年发表相关论文，说明随机发生的电话呼叫服从泊松分布，并对延迟问题给出了部分解答。</p>
+  <p>看连接耗时，如果只看平均处理时间，会漏掉排队。处理本身没有变慢，请求来得更密或更不均匀，等待仍可能明显变长。利用率从 70% 提到 80%，和从 90% 提到 95%，对等待的影响不是同一个量级。</p>
+  <p>这和第一天的路网问题不是同一件事。布拉伊斯悖论问的是，多一条路之后，各自选路的人会不会让所有人都更慢。今天问的是，即使没有人改道，服务台越接近一直在忙，排队等待为什么会非线性地变长。</p>
+
+  <details class="sources">
+    <summary>参考来源</summary>
+    <ol>
+      <li>Wikipedia: M/M/1 queue。写明这是单服务台、泊松到达、指数服务时间的队列；只在利用率低于 1 时稳定；系统中平均顾客数为 ρ/(1 − ρ)；平均响应时间为 1/(μ − λ)；平均等待时间为 ρ/(μ − λ)。<a href="https://en.wikipedia.org/wiki/M/M/1_queue" rel="noopener noreferrer">M/M/1 队列条目</a></li>
+      <li>Wikipedia: Kingman's formula。写明金曼公式又称 VUT 方程，是对 G/G/1 平均等待时间的近似，由利用率、波动和服务时间三项相乘；金曼 1961 年发表；通常被认为相当准确，尤其在接近饱和时。<a href="https://en.wikipedia.org/wiki/Kingman%27s_formula" rel="noopener noreferrer">金曼公式条目</a></li>
+      <li>MacTutor History of Mathematics: Agner Krarup Erlang。写明埃尔朗开创了话务工程和排队论；1909 年发表关于概率与电话通话的论文，说明随机发生的电话呼叫服从泊松分布，并对延迟问题给出部分解答。<a href="https://mathshistory.st-andrews.ac.uk/Biographies/Erlang" rel="noopener noreferrer">MacTutor：埃尔朗</a></li>
+    </ol>
+  </details>
+
+  <h2 class="quiz">检验一下</h2>
+  <p class="note">请在聊天里作答。</p>
+  <ol>
+    <li>在文中的例子里，平均服务时间是 1 秒，并按 M/M/1 计算。利用率 80% 时，平均排队等待是多少秒？利用率 90% 时呢？</li>
+    <li>同样按这个例子，利用率从 50% 升到 70%，平均排队等待增加了多少秒？从 90% 升到 95% 呢？哪一次增加得更多？</li>
+    <li>在 M/M/1 模型里，利用率达到或超过 100% 时，还有没有一个稳定的平均排队长度？原因是什么？</li>
+  </ol>
+</main>
+<script>
+(function () {
+  var steps = [
+    { rho: 0.50, label: "利用率 50%", wait: 1, waitText: "1 秒" },
+    { rho: 0.70, label: "利用率 70%", wait: 7/3, waitText: "约 2.33 秒" },
+    { rho: 0.80, label: "利用率 80%", wait: 4, waitText: "4 秒" },
+    { rho: 0.90, label: "利用率 90%", wait: 9, waitText: "9 秒" },
+    { rho: 0.95, label: "利用率 95%", wait: 19, waitText: "19 秒" }
+  ];
+  var mode = "random";
+  var step = 0;
+  var demo = document.getElementById("demo");
+
+  function caption(cur) {
+    var idle = Math.round((1 - cur.rho) * 100);
+    if (mode === "steady") {
+      return "利用率 " + Math.round(cur.rho * 100) + "%，平均仍空着 " + idle + "%。按金曼近似，到达间隔和服务时间都几乎没有波动时，平均排队等待接近 0。";
+    }
+    return "利用率 " + Math.round(cur.rho * 100) + "%，平均仍空着 " + idle + "%。随机波动下，开始处理前的平均排队等待是 " + cur.waitText + "。";
+  }
+
+  function status() {
+    if (mode === "steady") return "这一侧画的是金曼近似：波动项为 0 时，等待接近 0。它是近似，不是实测曲线。";
+    return "柱子是随机波动下、开始处理之前的平均排队等待，不含服务本身的 1 秒。";
+  }
+
+  function render() {
+    if (step >= steps.length) step = steps.length - 1;
+    if (step < 0) step = 0;
+    var cur = steps[step];
+    demo.dataset.mode = mode;
+    demo.dataset.step = String(step);
+    document.getElementById("stepLabel").textContent = cur.label;
+    document.getElementById("stepCount").textContent = (step + 1) + " / " + steps.length;
+    document.getElementById("caption").textContent = caption(cur);
+    document.getElementById("utilText").textContent = "忙 " + Math.round(cur.rho * 100) + "% · 空 " + Math.round((1 - cur.rho) * 100) + "%";
+    document.getElementById("busyBar").style.width = (cur.rho * 100) + "%";
+    document.getElementById("idleBar").style.width = ((1 - cur.rho) * 100) + "%";
+    var max = 19;
+    var html = "";
+    for (var i = 0; i < steps.length; i++) {
+      var s = steps[i];
+      var shown = mode === "steady" ? 0 : s.wait;
+      var text = mode === "steady" ? "约 0 秒" : s.waitText;
+      var width = mode === "steady" ? 0 : (shown / max * 100);
+      html += '<div class="barrow' + (i === step ? " on" : "") + '"><span>' + Math.round(s.rho * 100) + '%</span><div class="bartrack"><i style="width:' + width + '%"></i></div><span class="val">' + text + '</span></div>';
+    }
+    document.getElementById("bars").innerHTML = html;
+    document.getElementById("status").textContent = status();
+    document.getElementById("prev").disabled = step === 0;
+    document.getElementById("next").disabled = step === steps.length - 1;
+    var dotsEl = document.getElementById("dots");
+    dotsEl.innerHTML = "";
+    for (var d = 0; d < steps.length; d++) {
+      var dot = document.createElement("i");
+      if (d === step) dot.className = "on";
+      dotsEl.appendChild(dot);
+    }
+    var buttons = document.querySelectorAll(".mode");
+    for (var b = 0; b < buttons.length; b++) {
+      buttons[b].setAttribute("aria-pressed", buttons[b].getAttribute("data-mode") === mode ? "true" : "false");
+    }
+  }
+
+  document.getElementById("prev").addEventListener("click", function () { step -= 1; render(); });
+  document.getElementById("next").addEventListener("click", function () { step += 1; render(); });
+  var buttons = document.querySelectorAll(".mode");
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener("click", function () {
+      mode = this.getAttribute("data-mode");
+      step = 0;
+      render();
+    });
+  }
+  render();
+})();
+</script>
+</body>
+</html>
