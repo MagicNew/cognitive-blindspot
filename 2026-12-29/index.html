@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>买家按平均质量出价，好车为什么会退出？</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --ink: #1c1b19;
+    --muted: #5e5a53;
+    --card: #fffdf9;
+    --line: #e3ddd2;
+    --accent: #1e4d78;
+    --held: #0f6e56;
+    --reject: #b42318;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  main { max-width: 430px; margin: 0 auto; padding: 20px 16px 48px; }
+  .series { margin: 0 0 6px; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
+  h1 { margin: 0 0 12px; font-size: 24px; line-height: 1.35; font-weight: 700; }
+  h2 { margin: 28px 0 8px; font-size: 20px; line-height: 1.4; }
+  p { margin: 0 0 10px; }
+  .intro { color: #2c2a26; }
+  .demo {
+    margin-top: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 12px 16px;
+  }
+  .demo h2 { margin: 0 0 6px; }
+  .hint { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button {
+    font: inherit;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1px solid #cfc6b8;
+    background: #fff;
+    color: var(--ink);
+    padding: 8px 10px;
+  }
+  button:disabled { opacity: 0.4; }
+  .mode[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 650;
+  }
+  .stepmeta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .stepmeta strong { font-size: 16px; }
+  .stepmeta span { color: var(--muted); font-size: 13px; }
+  .caption { margin: 0 0 8px; min-height: 3.2em; }
+  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .nav button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 650; }
+  .status { margin: 0 0 12px; font-size: 14px; color: #3d3a34; }
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 0; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: #d5cec2; display: block; }
+  .dots i.on { background: var(--accent); }
+  details.sources {
+    margin-top: 26px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 4px 12px;
+  }
+  details.sources summary {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  details.sources ol { margin: 0 0 12px; padding-left: 1.2em; }
+  details.sources li { margin: 0 0 10px; font-size: 14px; line-height: 1.55; }
+  details.sources a { color: var(--accent); word-break: break-all; }
+  .quiz { margin-top: 8px; }
+  .quiz ol { padding-left: 1.3em; margin: 8px 0 0; }
+  .quiz li { margin: 0 0 12px; }
+  .note { color: var(--muted); font-size: 14px; }
+  table.mini { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 12px; }
+  table.mini th, table.mini td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: top; }
+  table.mini th { color: var(--muted); font-weight: 650; }
+  .fictional { font-size: 14px; color: var(--muted); }
+  a.back { color: var(--accent); font-size: 14px; text-decoration: none; }
+  .meter { margin: 4px 0 10px; }
+  .meter .lab { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .track { height: 16px; border-radius: 999px; background: #e7e1d6; overflow: hidden; display: flex; }
+  .track .busy { background: #1e4d78; height: 100%; }
+  .track .idle { background: #d7e4c8; height: 100%; }
+  .bars { display: grid; gap: 7px; margin: 6px 0 8px; }
+  .barrow { display: grid; grid-template-columns: 46px 1fr 76px; gap: 6px; align-items: center; }
+  .barrow span { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .barrow .val { text-align: right; font-weight: 650; white-space: nowrap; }
+  .bartrack { height: 14px; background: #efeae1; border-radius: 4px; overflow: hidden; }
+  .bartrack i { display: block; height: 100%; background: #c5bbaa; border-radius: 4px; min-width: 0; }
+  .barrow.on .bartrack i { background: #1e4d78; }
+  .barrow.on span { color: #1e4d78; font-weight: 700; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 2px 0 8px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .sw.busy { background: #e7b2ab; }
+  .sw.idle { background: #d7e4c8; border: 1px solid #c5d4b4; }
+
+  .cars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 10px; }
+  .car {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 8px;
+    background: #fff;
+    min-height: 92px;
+  }
+  .car .q { font-size: 20px; font-weight: 700; line-height: 1.2; }
+  .car .meta { margin-top: 4px; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .car .tag { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 650; border-radius: 999px; padding: 2px 8px; }
+  .car.stay { border-color: #b7d4c8; background: #f4fbf7; }
+  .car.stay .tag { background: #d9efe6; color: #0f6e56; }
+  .car.leave { border-color: #e4c2be; background: #fdf6f5; }
+  .car.leave .tag { background: #f6ddd9; color: #b42318; }
+  .car.gone { opacity: 0.72; }
+  .offer {
+    display: flex; justify-content: space-between; gap: 8px;
+    background: #f7f3eb; border-radius: 12px; padding: 8px 10px;
+    font-size: 14px; margin: 0 0 8px;
+  }
+  .offer strong { font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<main>
+  <p class="series">认知盲区 · 每日拓展 · 2026-12-29</p>
+  <p style="margin:0 0 8px;"><a class="back" href="../">阅读目录</a></p>
+  <h1>买家按平均质量出价，好车为什么会退出？</h1>
+  <p class="intro">卖家比买家更清楚车的状况。买家分不出好坏时，只能按仍在出售的车的平均质量出价。好车的卖家可能觉得这个价偏低，于是退出。下面的数字是为了把机制算清楚而设的例子，不是市场实测。</p>
+
+  <section class="demo" id="demo" data-mode="hidden" data-step="0">
+    <h2>点着看：看不出质量时，谁会退出</h2>
+    <p class="hint">先选「买家看不出质量」或「买家看得出质量」，再用「上一步」「下一步」往下看。卖家只在价格不低于自己这辆车的质量时才卖。</p>
+    <div class="modes">
+      <button type="button" class="mode" data-mode="hidden" aria-pressed="true">买家看不出质量</button>
+      <button type="button" class="mode" data-mode="seen" aria-pressed="false">买家看得出质量</button>
+    </div>
+    <div class="stepmeta"><strong id="stepLabel"></strong><span id="stepCount"></span></div>
+    <p class="caption" id="caption"></p>
+    <div class="nav">
+      <button type="button" id="prev">上一步</button>
+      <button type="button" class="primary" id="next">下一步</button>
+    </div>
+    <div class="offer"><span id="avgLabel">仍在售的平均质量</span><strong id="avgValue"></strong></div>
+    <div class="offer"><span id="priceLabel">买家最多愿意出</span><strong id="priceValue"></strong></div>
+    <div class="cars" id="cars"></div>
+    <div class="legend">
+      <span><i class="sw idle"></i>仍愿意卖</span>
+      <span><i class="sw busy"></i>已退出或不卖</span>
+    </div>
+    <p class="status" id="status"></p>
+    <div class="dots" id="dots"></div>
+    <p class="fictional" style="margin:8px 0 0;">示例数据，为说明机制而设，不是市场实测。</p>
+  </section>
+
+  <h2>统一价格会挑选谁留下</h2>
+  <p>四辆车的质量是 2、4、6、8。卖家知道自己的质量，价格不低于质量才愿意卖。买家如果知道质量，最多愿意为质量 q 的车支付 1.2 × q。所以质量看得见时，四辆车都有成交的余地：质量 8 的车，买家最多愿意出 9.6，高于卖家的 8。</p>
+  <p>买家看不出质量时，按仍在出售的车的平均质量估价，最多支付 1.2 × 平均质量。</p>
+  <table class="mini">
+    <thead><tr><th>仍在售</th><th>平均质量</th><th>买家最多出</th><th>随后</th></tr></thead>
+    <tbody>
+      <tr><td>2、4、6、8</td><td>5</td><td>6</td><td>质量 8 退出</td></tr>
+      <tr><td>2、4、6</td><td>4</td><td>4.8</td><td>质量 6 退出</td></tr>
+      <tr><td>2、4</td><td>3</td><td>3.6</td><td>质量 4 退出</td></tr>
+      <tr><td>2</td><td>2</td><td>2.4</td><td>质量 2 可以卖</td></tr>
+    </tbody>
+  </table>
+  <p>质量 8 退出，不是因为买家不想要好车。它退出，是因为和好坏混在一起时，价格只反映平均质量，而这个平均价低于好车卖家的要价。好车离开后，平均质量下降，出价再下降，下一档也可能退出。这叫逆向选择。</p>
+  <p>这个例子停在最差的一辆还能成交。阿克洛夫指出，质量分档更多时，退出可以一直继续，最后在任何价格上都没有成交。市场是缩成低质量，还是完全消失，取决于双方对质量的估价和质量如何分布。</p>
+
+  <h2>价格不只决定卖多少</h2>
+  <p>价格下降，通常会让更多卖家退出。逆向选择多出来的一层是：退出的更可能是质量较好的卖家。价格既影响卖多少，也影响卖出来的是什么。</p>
+  <p>保险是同一结构的另一面。价格升高时，更确定自己需要保险的人更愿意留下，投保人的平均健康状况可能变差。二手车是卖家更了解质量，保险是投保人更了解自己的风险。共同点是，知情的一方按对方开出的条件决定是否参与。</p>
+  <p>这和生存者偏差不是同一件事。生存者偏差是一部分对象没有进入样本。逆向选择里，退出是对价格的反应，价格又取决于还留着的平均质量，是一个会自己加强的循环。</p>
+
+  <h2>市场为什么没有全部垮掉</h2>
+  <p>阿克洛夫同时指出，保证、品牌、连锁、许可和证书等制度，会抵消质量不确定性。保证让质量风险更多由卖方承担。品牌既标示质量，也让买家在不符预期时用以后不再购买来回应。</p>
+  <p>存在信息不对称，不等于市场一定消失。这些制度能减轻逆向选择，但不是说有了品牌名，信息问题就自动消失。</p>
+  <p>2001 年，阿克洛夫与斯彭斯、斯蒂格利茨因对信息不对称市场的分析共同获奖。斯彭斯讨论知情一方如何用有成本的行动传递信号；斯蒂格利茨讨论不知情一方如何用一组合同做甄别。今天的核心是：一方看不见质量时，统一价格会挑选谁愿意留下。</p>
+
+  <details class="sources">
+    <summary>参考来源</summary>
+    <ol>
+      <li>George A. Akerlof, “The Market for ‘Lemons’: Quality Uncertainty and the Market Mechanism,” The Quarterly Journal of Economics, 1970, 84(3): 488–500。写明卖家比买家更了解质量时，好坏车仍按同一价格出售，坏车倾向于把好车挤出市场；质量分档更连续时，可能没有任何价格能成交。汽车例子是为了具体好懂。第四节写明保证、品牌、连锁和许可等制度会抵消质量不确定性。<a href="https://pims.math.ca/files/Akerlof1970.pdf" rel="noopener noreferrer">论文 PDF</a>；<a href="https://ideas.repec.org/a/oup/qjecon/v84y1970i3p488-500..html" rel="noopener noreferrer">期刊记录</a></li>
+      <li>NobelPrize.org：2001 年经济学奖公众介绍。写明三位学者因对信息不对称市场的分析获奖；阿克洛夫说明信息不对称可以引起逆向选择，可使整个市场崩溃，或使其收缩成以低质量产品为主；保证、品牌、连锁和特许经营等制度可被看作对这类问题的应对。<a href="https://www.nobelprize.org/prizes/economic-sciences/2001/popular-information/" rel="noopener noreferrer">诺贝尔奖公众介绍</a></li>
+      <li>NobelPrize.org：2001 年经济学奖新闻稿，2001 年 10 月 10 日。写明获奖理由，以及阿克洛夫的逆向选择、斯彭斯的信号传递、斯蒂格利茨的甄别。<a href="https://www.nobelprize.org/prizes/economic-sciences/2001/press-release/" rel="noopener noreferrer">诺贝尔奖新闻稿</a></li>
+    </ol>
+  </details>
+
+  <h2 class="quiz">检验一下</h2>
+  <p class="note">请在聊天里作答。</p>
+  <ol>
+    <li>在文中的例子里，买家看不出质量，并且四辆车都还在售。这时平均质量是多少？买家最多愿意出多少？</li>
+    <li>买家按四辆车的平均质量出价之后，哪一辆车会先退出？它退出之后，剩下车辆的平均质量是多少？买家这时最多愿意出多少？</li>
+    <li>在质量看得见的情况下，质量为 8 的车有没有可能成交？好车在买家看不出质量时退出，是因为买家不想要好车，还是因为统一价格只反映了平均质量？</li>
+  </ol>
+</main>
+<script>
+(function () {
+  var cars = [2, 4, 6, 8];
+  var hiddenSteps = [
+    { label: "四辆都在售", offered: [2, 4, 6, 8], left: [], avg: "5", price: "6", caption: "买家看不出质量，按四辆车的平均质量出价。先看这个出价和每辆车的要价。" },
+    { label: "质量 8 退出之后", offered: [2, 4, 6], left: [8], avg: "4", price: "4.8", caption: "出价 6 低于质量 8 的要价，这辆车退出。剩下三辆的平均质量变成 4，买家的出价也跟着变。" },
+    { label: "质量 6 再退出之后", offered: [2, 4], left: [8, 6], avg: "3", price: "3.6", caption: "出价 4.8 低于质量 6 的要价，质量 6 退出。剩下两辆的平均质量变成 3。" },
+    { label: "只剩质量 2", offered: [2], left: [8, 6, 4], avg: "2", price: "2.4", caption: "出价 3.6 低于质量 4 的要价，质量 4 退出。只剩质量 2，买家最多出 2.4，这辆车愿意卖。" }
+  ];
+  var seenSteps = [
+    { label: "按各自质量出价", caption: "买家看得出质量，每辆车按自己的质量估价，最多支付 1.2 乘以这辆车的质量。" }
+  ];
+  var mode = "hidden";
+  var step = 0;
+  var demo = document.getElementById("demo");
+
+  function renderCarsHidden(cur) {
+    var html = "";
+    for (var i = 0; i < cars.length; i++) {
+      var q = cars[i];
+      var gone = cur.left.indexOf(q) !== -1;
+      var cls = gone ? "car leave gone" : "car stay";
+      var tag = gone ? "已退出" : "仍愿意卖";
+      html += '<div class="' + cls + '"><div class="q">质量 ' + q + '</div><div class="meta">卖家要价 ' + q + '</div><span class="tag">' + tag + '</span></div>';
+    }
+    document.getElementById("cars").innerHTML = html;
+  }
+
+  function renderCarsSeen() {
+    var html = "";
+    for (var i = 0; i < cars.length; i++) {
+      var q = cars[i];
+      var pay = (Math.round(q * 1.2 * 10) / 10).toFixed(1);
+      html += '<div class="car stay"><div class="q">质量 ' + q + '</div><div class="meta">卖家要价 ' + q + '<br>买家最多出 ' + pay + '</div><span class="tag">可以成交</span></div>';
+    }
+    document.getElementById("cars").innerHTML = html;
+  }
+
+  function render() {
+    var steps = mode === "hidden" ? hiddenSteps : seenSteps;
+    if (step >= steps.length) step = steps.length - 1;
+    if (step < 0) step = 0;
+    var cur = steps[step];
+    demo.dataset.mode = mode;
+    demo.dataset.step = String(step);
+    document.getElementById("stepLabel").textContent = cur.label;
+    document.getElementById("stepCount").textContent = (step + 1) + " / " + steps.length;
+    document.getElementById("caption").textContent = cur.caption;
+    if (mode === "hidden") {
+      document.getElementById("avgLabel").textContent = "仍在售的平均质量";
+      document.getElementById("avgValue").textContent = cur.avg;
+      document.getElementById("priceLabel").textContent = "买家最多愿意出";
+      document.getElementById("priceValue").textContent = cur.price;
+      document.getElementById("status").textContent = "格子上的要价，是卖家愿意接受的最低价格，等于这辆车的质量。";
+      renderCarsHidden(cur);
+    } else {
+      document.getElementById("avgLabel").textContent = "计价方式";
+      document.getElementById("avgValue").textContent = "按各自质量";
+      document.getElementById("priceLabel").textContent = "买家估价";
+      document.getElementById("priceValue").textContent = "1.2 × 质量";
+      document.getElementById("status").textContent = "质量看得见时，价格不必对着平均质量。";
+      renderCarsSeen();
+    }
+    document.getElementById("prev").disabled = step === 0;
+    document.getElementById("next").disabled = step === steps.length - 1;
+    var dotsEl = document.getElementById("dots");
+    dotsEl.innerHTML = "";
+    for (var d = 0; d < steps.length; d++) {
+      var dot = document.createElement("i");
+      if (d === step) dot.className = "on";
+      dotsEl.appendChild(dot);
+    }
+    var buttons = document.querySelectorAll(".mode");
+    for (var b = 0; b < buttons.length; b++) {
+      buttons[b].setAttribute("aria-pressed", buttons[b].getAttribute("data-mode") === mode ? "true" : "false");
+    }
+  }
+
+  document.getElementById("prev").addEventListener("click", function () { step -= 1; render(); });
+  document.getElementById("next").addEventListener("click", function () { step += 1; render(); });
+  var buttons = document.querySelectorAll(".mode");
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener("click", function () {
+      mode = this.getAttribute("data-mode");
+      step = 0;
+      render();
+    });
+  }
+  render();
+})();
+</script>
+</body>
+</html>
