@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>指标变成目标之后，为什么不再可靠？</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --ink: #1c1b19;
+    --muted: #5e5a53;
+    --card: #fffdf9;
+    --line: #e3ddd2;
+    --accent: #1e4d78;
+    --held: #0f6e56;
+    --reject: #b42318;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  main { max-width: 430px; margin: 0 auto; padding: 20px 16px 48px; }
+  .series { margin: 0 0 6px; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
+  h1 { margin: 0 0 12px; font-size: 24px; line-height: 1.35; font-weight: 700; }
+  h2 { margin: 28px 0 8px; font-size: 20px; line-height: 1.4; }
+  p { margin: 0 0 10px; }
+  .intro { color: #2c2a26; }
+  .demo {
+    margin-top: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 12px 16px;
+  }
+  .demo h2 { margin: 0 0 6px; }
+  .hint { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button {
+    font: inherit;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1px solid #cfc6b8;
+    background: #fff;
+    color: var(--ink);
+    padding: 8px 10px;
+  }
+  button:disabled { opacity: 0.4; }
+  .mode[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 650;
+  }
+  .stepmeta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .stepmeta strong { font-size: 16px; }
+  .stepmeta span { color: var(--muted); font-size: 13px; }
+  .caption { margin: 0 0 8px; min-height: 3.2em; }
+  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .nav button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 650; }
+  .status { margin: 0 0 12px; font-size: 14px; color: #3d3a34; }
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 0; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: #d5cec2; display: block; }
+  .dots i.on { background: var(--accent); }
+  details.sources {
+    margin-top: 26px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 4px 12px;
+  }
+  details.sources summary {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  details.sources ol { margin: 0 0 12px; padding-left: 1.2em; }
+  details.sources li { margin: 0 0 10px; font-size: 14px; line-height: 1.55; }
+  details.sources a { color: var(--accent); word-break: break-all; }
+  .quiz { margin-top: 8px; }
+  .quiz ol { padding-left: 1.3em; margin: 8px 0 0; }
+  .quiz li { margin: 0 0 12px; }
+  .note { color: var(--muted); font-size: 14px; }
+  table.mini { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 12px; }
+  table.mini th, table.mini td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: top; }
+  table.mini th { color: var(--muted); font-weight: 650; }
+  .fictional { font-size: 14px; color: var(--muted); }
+  a.back { color: var(--accent); font-size: 14px; text-decoration: none; }
+  .meter { margin: 4px 0 10px; }
+  .meter .lab { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  .track { height: 16px; border-radius: 999px; background: #e7e1d6; overflow: hidden; display: flex; }
+  .track .busy { background: #1e4d78; height: 100%; }
+  .track .idle { background: #d7e4c8; height: 100%; }
+  .bars { display: grid; gap: 7px; margin: 6px 0 8px; }
+  .barrow { display: grid; grid-template-columns: 46px 1fr 76px; gap: 6px; align-items: center; }
+  .barrow span { font-size: 13px; font-variant-numeric: tabular-nums; }
+  .barrow .val { text-align: right; font-weight: 650; white-space: nowrap; }
+  .bartrack { height: 14px; background: #efeae1; border-radius: 4px; overflow: hidden; }
+  .bartrack i { display: block; height: 100%; background: #c5bbaa; border-radius: 4px; min-width: 0; }
+  .barrow.on .bartrack i { background: #1e4d78; }
+  .barrow.on span { color: #1e4d78; font-weight: 700; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 2px 0 8px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .sw.busy { background: #e7b2ab; }
+  .sw.idle { background: #d7e4c8; border: 1px solid #c5d4b4; }
+
+  .cars { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0 10px; }
+  .car {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 8px;
+    background: #fff;
+    min-height: 92px;
+  }
+  .car .q { font-size: 20px; font-weight: 700; line-height: 1.2; }
+  .car .meta { margin-top: 4px; font-size: 13px; color: var(--muted); line-height: 1.4; }
+  .car .tag { display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 650; border-radius: 999px; padding: 2px 8px; }
+  .car.stay { border-color: #b7d4c8; background: #f4fbf7; }
+  .car.stay .tag { background: #d9efe6; color: #0f6e56; }
+  .car.leave { border-color: #e4c2be; background: #fdf6f5; }
+  .car.leave .tag { background: #f6ddd9; color: #b42318; }
+  .car.gone { opacity: 0.72; }
+  .offer {
+    display: flex; justify-content: space-between; gap: 8px;
+    background: #f7f3eb; border-radius: 12px; padding: 8px 10px;
+    font-size: 14px; margin: 0 0 8px;
+  }
+  .offer strong { font-variant-numeric: tabular-nums; }
+
+  .pair { display: grid; gap: 12px; margin: 8px 0 6px; }
+  .metric {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 10px 8px;
+    background: #fff;
+  }
+  .metric .top { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .metric .name { font-size: 14px; font-weight: 650; }
+  .metric .num { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .metric .sub { margin-top: 2px; font-size: 12px; color: var(--muted); }
+  .track2 { height: 14px; border-radius: 999px; background: #efeae1; overflow: hidden; margin-top: 8px; }
+  .track2 i { display: block; height: 100%; border-radius: 999px; }
+  .metric.rate .track2 i { background: #1e4d78; }
+  .metric.goal .track2 i { background: #0f6e56; }
+  .metric.goal.down { border-color: #e4c2be; background: #fdf6f5; }
+  .metric.goal.down .track2 i { background: #b42318; }
+  .metric.rate.up { border-color: #c5d4ea; background: #f5f8fc; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+  .chip { font-size: 12px; border-radius: 999px; padding: 3px 8px; background: #f3efe6; color: #3d3a34; }
+  .chip.warn { background: #f6ddd9; color: #b42318; }
+</style>
+</head>
+<body>
+<main>
+  <p class="series">认知盲区 · 每日拓展 · 2026-12-30</p>
+  <p style="margin:0 0 8px;"><a class="back" href="../">阅读目录</a></p>
+  <h1>指标变成目标之后，为什么不再可靠？</h1>
+  <p class="intro">关闭率本来可以用来观察问题有没有被解决。一旦它变成考核目标，人们可以让关闭率变好，却不让问题真正解决。下面的数字是为了把机制算清楚而设的例子，不是某个团队的实测。</p>
+
+  <section class="demo" id="demo" data-mode="watch" data-step="0">
+    <h2>点着看：同一个关闭率，两种用法</h2>
+    <p class="hint">先选「只用来观察」或「写进考核」，再用「上一步」「下一步」往下看。两边都是一周 100 张工单。</p>
+    <div class="modes">
+      <button type="button" class="mode" data-mode="watch" aria-pressed="true">只用来观察</button>
+      <button type="button" class="mode" data-mode="target" aria-pressed="false">写进考核</button>
+    </div>
+    <div class="stepmeta"><strong id="stepLabel"></strong><span id="stepCount"></span></div>
+    <p class="caption" id="caption"></p>
+    <div class="nav">
+      <button type="button" id="prev">上一步</button>
+      <button type="button" class="primary" id="next">下一步</button>
+    </div>
+    <div class="pair">
+      <div class="metric rate" id="rateBox">
+        <div class="top"><span class="name">24 小时关闭率</span><span class="num" id="rateNum"></span></div>
+        <div class="sub" id="rateSub"></div>
+        <div class="track2"><i id="rateBar"></i></div>
+      </div>
+      <div class="metric goal" id="goalBox">
+        <div class="top"><span class="name">真正解决</span><span class="num" id="goalNum"></span></div>
+        <div class="sub" id="goalSub"></div>
+        <div class="track2"><i id="goalBar"></i></div>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <p class="status" id="status"></p>
+    <div class="dots" id="dots"></div>
+    <p class="fictional" style="margin:8px 0 0;">示例数据，为说明机制而设，不是实测。</p>
+  </section>
+
+  <h2>指标和目标，什么时候会分开走</h2>
+  <p>支持团队真正关心的是用户的问题有没有被解决。这件事不容易一眼看完，于是看板上放了代理指标：24 小时内被标成已关闭的比例。</p>
+  <p>只用来观察时，100 张工单里有 80 张在 24 小时内被标成已关闭，关闭率 80%。真正解决的是 72 张。两者不相等，但方向一致：关掉的多数确实解决了。</p>
+  <p>关闭率被写进考核之后，仍是 100 张工单。24 小时内被标成已关闭的变成 95 张，关闭率 95%。真正解决的变成 55 张。关闭率上升了，真正解决的工单反而少了。</p>
+  <table class="mini">
+    <thead><tr><th>用法</th><th>关闭率</th><th>真正解决</th></tr></thead>
+    <tbody>
+      <tr><td>只用来观察</td><td>80%</td><td>72 张</td></tr>
+      <tr><td>写进考核</td><td>95%</td><td>55 张</td></tr>
+    </tbody>
+  </table>
+  <p>指标没有算错。变的是人们为了这个指标所做的事。提前关闭、把没解决的标成已关闭、优先处理容易关的单，都能抬高关闭率，却不必增加真正解决的数量。</p>
+
+  <h2>不是说不要测量</h2>
+  <p>古德哈特在 1975 年写道：任何被观察到的统计规律，一旦被施加控制压力，往往会失效。后来常见的说法是：当一个度量变成目标，它就不再是一个好的度量。</p>
+  <p>代理指标能用，是因为它和目标之间有一层相对稳定的关系。这层关系会因为人们开始冲着指标使劲而松掉。如果指标很难被单独做高，做高它几乎只能靠把目标本身做好，脱钩会弱一些。不能把定律记成：任何考核都必然让任何指标失效。</p>
+  <p>坎贝尔有一句相近的话：一个定量的社会指标越是被用于社会决策，它就越容易受到腐蚀的压力，也越容易扭曲它本来要监测的过程。两者都在讲指标被拿来施压之后会变味，但不必当成同一句话。</p>
+  <p>这和生存者偏差、辛普森悖论不同。前者是一部分对象没有进入样本，后者是分组趋势和合计趋势相反。这里样本可以是全的，变化来自指标被当成目标之后，行为变了。它和逆向选择也不同：那里是看不出质量时，统一价格挑选谁留下；这里是被考核的一方可以让指标变好，而不让目标变好。</p>
+  <p>看板变好时，可以再问：提高这个数的办法，是不是只有把真正关心的事情做好？必要时同时看更接近目标、又比较难被单独做高的数，例如真正解决、重复来单。这些补充指标自己也可能再被当成目标，所以不是一劳永逸。</p>
+
+  <details class="sources">
+    <summary>参考来源</summary>
+    <ol>
+      <li>Charles Goodhart, “Problems of Monetary Management: The UK Experience,” 1975。原文表述为：“Any observed statistical regularity will tend to collapse once pressure is placed upon it for control purposes.” 本文未能打开 1975 年原文全文；这句原话据 Manheim 与 Garrabrant 2018 年论文脚注，以及英文维基百科条目核对。<a href="https://en.wikipedia.org/wiki/Goodhart%27s_law" rel="noopener noreferrer">维基百科：Goodhart's law</a>；<a href="https://arxiv.org/abs/1803.04585" rel="noopener noreferrer">arXiv:1803.04585</a></li>
+      <li>Marilyn Strathern, “‘Improving ratings’: audit in the British University system,” European Review, 1997, 5(3): 305–321。英文维基百科引述：“When a measure becomes a target, it ceases to be a good measure.” 并说明斯特拉森把这一表述归于霍斯金。剑桥期刊页可核对篇名、作者和卷期，摘要不含这句原话。<a href="https://en.wikipedia.org/wiki/Goodhart%27s_law" rel="noopener noreferrer">维基百科：Goodhart's law</a>；<a href="https://www.cambridge.org/core/journals/european-review/article/improving-ratingsaudit-in-the-british-university-system/FC2EE640C0C44E3DB87C29FB666E9AAB" rel="noopener noreferrer">剑桥期刊页</a></li>
+      <li>David Manheim and Scott Garrabrant, “Categorizing Variants of Goodhart’s Law,” arXiv:1803.04585, 2018。脚注给出古德哈特原话，并把坎贝尔定律主要对应到被考核一方知道指标并据此行动的情况。<a href="https://arxiv.org/abs/1803.04585" rel="noopener noreferrer">arXiv 页面</a></li>
+      <li>Donald T. Campbell, “Assessing the impact of planned social change,” Evaluation and Program Planning, 1979, 2(1): 67–90。坎贝尔定律的表述据英文维基百科及上述论文中的引文核对，未打开坎贝尔原文全文。<a href="https://en.wikipedia.org/wiki/Campbell%27s_Law" rel="noopener noreferrer">维基百科：Campbell's law</a>；<a href="https://arxiv.org/abs/1803.04585" rel="noopener noreferrer">arXiv:1803.04585</a></li>
+    </ol>
+  </details>
+
+  <h2 class="quiz">检验一下</h2>
+  <p class="note">请在聊天里作答。</p>
+  <ol>
+    <li>在文中的例子里，关闭率只用来观察、不和考核挂钩时，关闭率是多少？真正解决的工单是多少张？</li>
+    <li>关闭率被写进考核之后，关闭率变成多少？真正解决的工单变成多少张？关闭率上升，能不能说明问题被解决得更好了？</li>
+    <li>古德哈特定律是不是说，任何指标只要被记录下来，就不能再用来观察？如果不是，它指出的是指标在什么情况下会失去原来的指示作用？</li>
+  </ol>
+</main>
+<script>
+(function () {
+  var watchSteps = [
+    { label: "看板记下关闭率", closed: 80, solved: 72, rateUp: false, goalDown: false, chips: ["关闭多半意味着解决"], caption: "关闭率只用来观察，不和考核挂钩。先看两个数各自是多少。", status: "100 张工单。关闭率和真正解决的数量放在一起看。" },
+    { label: "两个数方向一致", closed: 80, solved: 72, rateUp: false, goalDown: false, chips: ["已关闭 80 张", "真正解决 72 张"], caption: "关闭率 80%，真正解决 72 张。关掉的多数确实解决了，所以这个指标还能用来观察。", status: "只观察时，指标和目标大体同向，但两者并不相等。" }
+  ];
+  var targetSteps = [
+    { label: "关闭率被写进考核", closed: 80, solved: 72, rateUp: false, goalDown: false, chips: ["考核前：关闭率 80%", "真正解决 72 张"], caption: "起点和只观察时相同。接下来，关闭率开始决定评价。", status: "指标还没被做高。先记住考核前的两个数。" },
+    { label: "出现只抬高关闭率的做法", closed: 80, solved: 72, rateUp: false, goalDown: false, chips: ["提前标成关闭", "没解决也标关闭", "先挑容易关的单"], caption: "为了让关闭率好看，可以提前关闭，或把还没解决的单标成已关闭，也可以先挑容易关的单。", status: "这些做法能改变关闭率，不必同时增加真正解决的数量。" },
+    { label: "关闭率上升，解决数下降", closed: 95, solved: 55, rateUp: true, goalDown: true, chips: ["已关闭 95 张", "真正解决 55 张"], caption: "考核后的一周，关闭率升到 95%，真正解决的工单降到 55 张。", status: "关闭率变好，不能直接读成问题被解决得更好。" },
+    { label: "对照考核前", closed: 95, solved: 55, rateUp: true, goalDown: true, chips: ["考核前：80% 与 72 张", "考核后：95% 与 55 张"], caption: "同一个关闭率，从观察工具变成考核目标之后，和真正解决之间的关系松掉了。", status: "这就是古德哈特定律要指出的脱钩。它不是说指标一开始就算错了。" }
+  ];
+  var mode = "watch";
+  var step = 0;
+  var demo = document.getElementById("demo");
+
+  function render() {
+    var steps = mode === "watch" ? watchSteps : targetSteps;
+    if (step >= steps.length) step = steps.length - 1;
+    if (step < 0) step = 0;
+    var cur = steps[step];
+    demo.dataset.mode = mode;
+    demo.dataset.step = String(step);
+    document.getElementById("stepLabel").textContent = cur.label;
+    document.getElementById("stepCount").textContent = (step + 1) + " / " + steps.length;
+    document.getElementById("caption").textContent = cur.caption;
+    document.getElementById("status").textContent = cur.status;
+    document.getElementById("rateNum").textContent = cur.closed + "%";
+    document.getElementById("rateSub").textContent = "已关闭 " + cur.closed + " / 100";
+    document.getElementById("rateBar").style.width = cur.closed + "%";
+    document.getElementById("goalNum").textContent = cur.solved + " 张";
+    document.getElementById("goalSub").textContent = "真正解决 " + cur.solved + " / 100";
+    document.getElementById("goalBar").style.width = cur.solved + "%";
+    document.getElementById("rateBox").className = "metric rate" + (cur.rateUp ? " up" : "");
+    document.getElementById("goalBox").className = "metric goal" + (cur.goalDown ? " down" : "");
+    var chips = "";
+    for (var c = 0; c < cur.chips.length; c++) {
+      var warn = mode === "target" && step >= 1 && cur.chips[c].indexOf("考核前") !== 0;
+      chips += '<span class="chip' + (warn ? " warn" : "") + '">' + cur.chips[c] + "</span>";
+    }
+    document.getElementById("chips").innerHTML = chips;
+    document.getElementById("prev").disabled = step === 0;
+    document.getElementById("next").disabled = step === steps.length - 1;
+    var dotsEl = document.getElementById("dots");
+    dotsEl.innerHTML = "";
+    for (var d = 0; d < steps.length; d++) {
+      var dot = document.createElement("i");
+      if (d === step) dot.className = "on";
+      dotsEl.appendChild(dot);
+    }
+    var buttons = document.querySelectorAll(".mode");
+    for (var b = 0; b < buttons.length; b++) {
+      buttons[b].setAttribute("aria-pressed", buttons[b].getAttribute("data-mode") === mode ? "true" : "false");
+    }
+  }
+
+  document.getElementById("prev").addEventListener("click", function () { step -= 1; render(); });
+  document.getElementById("next").addEventListener("click", function () { step += 1; render(); });
+  var buttons = document.querySelectorAll(".mode");
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener("click", function () {
+      mode = this.getAttribute("data-mode");
+      step = 0;
+      render();
+    });
+  }
+  render();
+})();
+</script>
+</body>
+</html>
