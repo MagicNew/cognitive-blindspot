@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>检测很准，报警为什么仍可能多半是误报？</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --ink: #1c1b19;
+    --muted: #5e5a53;
+    --card: #fffdf9;
+    --line: #e3ddd2;
+    --accent: #1e4d78;
+    --held: #0f6e56;
+    --reject: #b42318;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  main { max-width: 430px; margin: 0 auto; padding: 20px 16px 48px; }
+  .series { margin: 0 0 6px; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
+  h1 { margin: 0 0 12px; font-size: 24px; line-height: 1.35; font-weight: 700; }
+  h2 { margin: 28px 0 8px; font-size: 20px; line-height: 1.4; }
+  p { margin: 0 0 10px; }
+  .intro { color: #2c2a26; }
+  .demo {
+    margin-top: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 12px 16px;
+  }
+  .demo h2 { margin: 0 0 6px; }
+  .hint { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button {
+    font: inherit;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1px solid #cfc6b8;
+    background: #fff;
+    color: var(--ink);
+    padding: 8px 10px;
+  }
+  button:disabled { opacity: 0.4; }
+  .mode[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 650;
+  }
+  .stepmeta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .stepmeta strong { font-size: 16px; }
+  .stepmeta span { color: var(--muted); font-size: 13px; }
+  .caption { margin: 0 0 8px; min-height: 3.2em; }
+  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .nav button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 650; }
+  .status { margin: 0 0 12px; font-size: 14px; color: #3d3a34; }
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 0; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: #d5cec2; display: block; }
+  .dots i.on { background: var(--accent); }
+  details.sources {
+    margin-top: 26px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 4px 12px;
+  }
+  details.sources summary {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  details.sources ol { margin: 0 0 12px; padding-left: 1.2em; }
+  details.sources li { margin: 0 0 10px; font-size: 14px; line-height: 1.55; }
+  details.sources a { color: var(--accent); word-break: break-all; }
+  .quiz { margin-top: 8px; }
+  .quiz ol { padding-left: 1.3em; margin: 8px 0 0; }
+  .quiz li { margin: 0 0 12px; }
+  .note { color: var(--muted); font-size: 14px; }
+  table.mini { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 12px; }
+  table.mini th, table.mini td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: top; }
+  table.mini th { color: var(--muted); font-weight: 650; }
+  .fictional { font-size: 14px; color: var(--muted); }
+  a.back { color: var(--accent); font-size: 14px; text-decoration: none; }
+
+  .pool {
+    display: flex;
+    height: 18px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: #efeae1;
+    margin: 4px 0 6px;
+  }
+  .pool i { display: block; height: 100%; }
+  .pool .fault { background: #1e4d78; }
+  .pool .ok { background: #d7e4c8; }
+  .groups { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+  .grp {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 8px;
+    background: #fff;
+    min-width: 0;
+  }
+  .grp .glab { font-size: 13px; color: var(--muted); }
+  .grp .gnum { font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.25; }
+  .grp .gsub { margin-top: 4px; font-size: 13px; line-height: 1.4; color: #3d3a34; }
+  .grp.fault { border-color: #c5d4ea; background: #f5f8fc; }
+  .grp.ok { border-color: #d5e0c6; background: #f7faf3; }
+  .mixlab { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; color: var(--muted); margin: 8px 0 4px; }
+  .stack { display: flex; height: 22px; border-radius: 8px; overflow: hidden; background: #efeae1; }
+  .stack i { display: block; height: 100%; }
+  .stack .tp { background: #1e4d78; }
+  .stack .fp { background: #c4534a; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 6px 0 4px; font-size: 12px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+  .sw.fault, .sw.tp { background: #1e4d78; }
+  .sw.ok { background: #d7e4c8; border: 1px solid #c5d4b4; }
+  .sw.fp { background: #c4534a; }
+  .rule {
+    margin: 8px 0 0;
+    background: #f7f3eb;
+    border-radius: 12px;
+    padding: 8px 10px;
+    font-size: 14px;
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="series">认知盲区 · 每日拓展 · 2026-12-31</p>
+  <p style="margin:0 0 8px;"><a class="back" href="../">阅读目录</a></p>
+  <h1>检测很准，报警为什么仍可能多半是误报？</h1>
+  <p class="intro">一条规则在真正出故障时大多能标出来，在没故障时很少误标。可一旦被标出来，仍不一定多半是真故障。还要看这类故障本来有多常见。下面的数字是为了把机制算清楚而设的例子，不是线上实测。</p>
+
+  <section class="demo" id="demo" data-mode="rare" data-step="0">
+    <h2>点着看：同一条规则，两种常见程度</h2>
+    <p class="hint">先选「故障少见：1%」或「故障常见：20%」，再用「上一步」「下一步」往下看。两边都是 10,000 次连接，规则相同。</p>
+    <div class="modes">
+      <button type="button" class="mode" data-mode="rare" aria-pressed="true">故障少见：1%</button>
+      <button type="button" class="mode" data-mode="common" aria-pressed="false">故障常见：20%</button>
+    </div>
+    <div class="stepmeta"><strong id="stepLabel"></strong><span id="stepCount"></span></div>
+    <p class="caption" id="caption"></p>
+    <div class="nav">
+      <button type="button" id="prev">上一步</button>
+      <button type="button" class="primary" id="next">下一步</button>
+    </div>
+    <div class="pool" aria-hidden="true"><i class="fault" id="poolFault"></i><i class="ok" id="poolOk"></i></div>
+    <div class="legend"><span><i class="sw fault"></i>有故障</span><span><i class="sw ok"></i>没故障</span></div>
+    <div class="groups">
+      <div class="grp fault">
+        <div class="glab">有故障</div>
+        <div class="gnum" id="faultN"></div>
+        <div class="gsub" id="faultSub"></div>
+      </div>
+      <div class="grp ok">
+        <div class="glab">没故障</div>
+        <div class="gnum" id="okN"></div>
+        <div class="gsub" id="okSub"></div>
+      </div>
+    </div>
+    <div class="mixlab"><span>被标出来的连接</span><span id="alertN"></span></div>
+    <div class="stack" aria-hidden="true"><i class="tp" id="tpBar"></i><i class="fp" id="fpBar"></i></div>
+    <div class="legend"><span><i class="sw tp"></i>真报警</span><span><i class="sw fp"></i>误报</span></div>
+    <p class="rule" id="rule"></p>
+    <p class="status" id="status"></p>
+    <div class="dots" id="dots"></div>
+    <p class="fictional" style="margin:8px 0 0;">示例数据，为说明机制而设，不是实测。</p>
+  </section>
+
+  <h2>规则没变，报警的含义却变了</h2>
+  <p>检测规则固定：真正有故障时，90% 会被标出来；没有故障时，5% 仍会被误标。</p>
+  <p>故障只占 1% 时，10,000 次连接里有 100 次有故障，9,900 次没有。有故障的里面标出 90 次，没故障的里面误标 495 次。被标出来的一共 585 次，其中真正有故障的是 90 次，约占 15.4%。误报比真报警多。</p>
+  <p>故障占 20% 时，有故障的是 2,000 次，没故障的是 8,000 次。真报警 1,800 次，误报 400 次。被标出来的一共 2,200 次，其中真正有故障的约占 81.8%。</p>
+  <table class="mini">
+    <thead><tr><th>故障占比</th><th>真报警</th><th>误报</th><th>报警里真有故障</th></tr></thead>
+    <tbody>
+      <tr><td>1%</td><td>90</td><td>495</td><td>约 15.4%</td></tr>
+      <tr><td>20%</td><td>1,800</td><td>400</td><td>约 81.8%</td></tr>
+    </tbody>
+  </table>
+  <p>检出率一直是 90%，误报率一直是 5%。变的只是故障本来有多常见。这个事先的比例叫基率。忽略它，只看规则有多准，就是基率忽视。</p>
+
+  <h2>两个方向，不是同一个数</h2>
+  <p>「有故障时会不会被标出来」，和「被标出来时是不是真有故障」，问的不是同一件事。前一个只看有故障的那一堆。后一个只看被标出来的那一堆，要把真报警和误报一起数进去。</p>
+  <p>没故障的连接如果非常多，即使只有 5% 被误标，误报的次数也可以超过真报警。所以规则看起来很准，报警里仍可能多半是误报。这就是假阳性悖论。</p>
+  <p>1978 年有一道相近的题：患病率 1/1000，假阳性率 5%，阳性结果的人真正患病的机会有多大？正确答案约为 2%。原研究里最常见的回答是 95%。2014 年的复测也一样，最常见的回答仍是 95%。很多人把「误报率是 5%」直接翻成了「阳性之后有 95% 是真的」。</p>
+
+  <h2>先换成次数，基率不容易丢</h2>
+  <p>先设定一个总数，把百分比换成次数：分成有故障和没故障，再分别数出真报警和误报，最后只在被标出来的那些里面看比例。这样基率会留在计数里。</p>
+  <p>这和生存者偏差、辛普森悖论、古德哈特定律都不同。这里可以看见全部连接，也不需要分组趋势反转，指标也不必被拿来考核。问题出在条件的方向，中间隔着基率。</p>
+  <p>还有限定。如果误报率是 0，被标出来的就都是真故障。如果故障并不少见，同样的规则，报警里真故障的比例会高很多。基率也必须对应当前正在看的那批连接，不能把故障很多时的经验直接搬过来。</p>
+
+  <details class="sources">
+    <summary>参考来源</summary>
+    <ol>
+      <li>Wikipedia, “Base rate fallacy”。页面说明基率谬误是忽略基率、偏向只看具体个案信息的谬误，并说明假阳性悖论：阳性结果的概率不只取决于检测的准确性，也取决于被检测人群的特征。页面还写到，用自然频率呈现信息时，人们的推断更接近贝叶斯规则。<a href="https://en.wikipedia.org/wiki/Base_rate_fallacy" rel="noopener noreferrer">维基百科：Base rate fallacy</a></li>
+      <li>Ward Casscells, Arno Schoenberger, Thomas B. Graboys, “Interpretation by Physicians of Clinical Laboratory Results,” New England Journal of Medicine, 1978, 299(18): 999–1001。篇名、作者、年份和卷期据 Crossref 核对。<a href="https://doi.org/10.1056/nejm197811022991808" rel="noopener noreferrer">doi:10.1056/nejm197811022991808</a>；<a href="https://pubmed.ncbi.nlm.nih.gov/692627/" rel="noopener noreferrer">PubMed</a></li>
+      <li>Arjun K. Manrai, Gaurav Bhatia, Judith Strymish, Isaac S. Kohane, Sachin H. Jain, “Medicine’s Uncomfortable Relationship With Math: Calculating Positive Predictive Value,” JAMA Internal Medicine, 2014, 174(6): 991–993。文中复述了患病率 1/1000、假阳性率 5% 的题目，并写明原研究 60 人中 11 人答对、正确答案约为 2%、最常见回答 95% 有 27 人；该文自己的 61 人中 14 人答对，最常见回答仍是 95%。<a href="https://jamanetwork.com/journals/jamainternalmedicine/fullarticle/1861033" rel="noopener noreferrer">JAMA 页面</a></li>
+      <li>Gerd Gigerenzer, Ulrich Hoffrage, “How to improve Bayesian reasoning without instruction: Frequency formats,” Psychological Review, 1995, 102(4): 684–704。作者、年份和卷期据 Crossref 核对；关于频率格式有助于克服基率忽视的判断，据英文维基百科对该文的概括，未打开论文全文。<a href="https://doi.org/10.1037/0033-295X.102.4.684" rel="noopener noreferrer">doi:10.1037/0033-295X.102.4.684</a>；<a href="https://en.wikipedia.org/wiki/Base_rate_fallacy" rel="noopener noreferrer">维基百科：Base rate fallacy</a></li>
+    </ol>
+  </details>
+
+  <h2 class="quiz">检验一下</h2>
+  <p class="note">请在聊天里作答。</p>
+  <ol>
+    <li>在故障只占 1% 的例子里，被标出来的连接里，真正有故障的大约占百分之多少？</li>
+    <li>这条规则在真正有故障时，有 90% 会标出来。这个 90%，和第 1 题里的比例，是不是同一个意思？为什么？</li>
+    <li>故障占比改成 20%，规则的检出率和误报率都不变。被标出来的连接里，真正有故障的比例，相对故障只占 1% 时，是升高、降低，还是不变？判断一次报警时，除了检出率和误报率，还必须知道什么？</li>
+  </ol>
+</main>
+<script>
+(function () {
+  var rare = [
+    { label: "先看这批连接", fault: 100, ok: 9900, tp: 0, fp: 0, showSplit: false, showAlert: false, caption: "一天 10,000 次连接。先不要看规则，只看这类故障本来有多常见。", status: "故障少见的一天：故障占 1%。", faultSub: "先看占比", okSub: "其余连接" },
+    { label: "分成两堆", fault: 100, ok: 9900, tp: 0, fp: 0, showSplit: true, showAlert: false, caption: "1% 就是 100 次有故障。其余 9,900 次没有这种故障。", status: "没故障的一堆比有故障的一堆大得多。", faultSub: "100 / 10,000", okSub: "9,900 / 10,000" },
+    { label: "同一条规则开始标记", fault: 100, ok: 9900, tp: 90, fp: 495, showSplit: true, showAlert: true, caption: "有故障时，90% 会被标出，得到 90 次。没故障时，5% 会被误标，得到 495 次。", status: "规则对真正故障的检出率是 90%，对没故障的误报率是 5%。", faultSub: "其中标出 90 次", okSub: "其中误标 495 次" },
+    { label: "只看被标出来的", fault: 100, ok: 9900, tp: 90, fp: 495, showSplit: true, showAlert: true, caption: "被标出来的一共 585 次：真报警 90 次，误报 495 次。", status: "下面这条只统计被标出来的连接，不再统计全部 10,000 次。", faultSub: "其中标出 90 次", okSub: "其中误标 495 次" }
+  ];
+  var common = [
+    { label: "先看这批连接", fault: 2000, ok: 8000, tp: 0, fp: 0, showSplit: false, showAlert: false, caption: "仍是 10,000 次连接。这一边，这类故障更常见。", status: "故障常见的一天：故障占 20%。", faultSub: "先看占比", okSub: "其余连接" },
+    { label: "分成两堆", fault: 2000, ok: 8000, tp: 0, fp: 0, showSplit: true, showAlert: false, caption: "20% 就是 2,000 次有故障。其余 8,000 次没有这种故障。", status: "有故障的一堆比少见时大，没故障的一堆相应变小。", faultSub: "2,000 / 10,000", okSub: "8,000 / 10,000" },
+    { label: "同一条规则开始标记", fault: 2000, ok: 8000, tp: 1800, fp: 400, showSplit: true, showAlert: true, caption: "有故障时仍是 90% 被标出，得到 1,800 次。没故障时仍是 5% 被误标，得到 400 次。", status: "检出率和误报率都没有变。", faultSub: "其中标出 1,800 次", okSub: "其中误标 400 次" },
+    { label: "只看被标出来的", fault: 2000, ok: 8000, tp: 1800, fp: 400, showSplit: true, showAlert: true, caption: "被标出来的一共 2,200 次：真报警 1,800 次，误报 400 次。", status: "和故障少见时相比，被标出来的这一堆里，两色的多少对调了。", faultSub: "其中标出 1,800 次", okSub: "其中误标 400 次" }
+  ];
+  var mode = "rare";
+  var step = 0;
+  var demo = document.getElementById("demo");
+
+  function fmt(n) { return n.toLocaleString("zh-CN"); }
+
+  function render() {
+    var steps = mode === "rare" ? rare : common;
+    if (step >= steps.length) step = steps.length - 1;
+    if (step < 0) step = 0;
+    var cur = steps[step];
+    demo.dataset.mode = mode;
+    demo.dataset.step = String(step);
+    document.getElementById("stepLabel").textContent = cur.label;
+    document.getElementById("stepCount").textContent = (step + 1) + " / " + steps.length;
+    document.getElementById("caption").textContent = cur.caption;
+    document.getElementById("status").textContent = cur.status;
+    document.getElementById("faultN").textContent = cur.showSplit ? fmt(cur.fault) + " 次" : (mode === "rare" ? "1%" : "20%");
+    document.getElementById("okN").textContent = cur.showSplit ? fmt(cur.ok) + " 次" : (mode === "rare" ? "99%" : "80%");
+    document.getElementById("faultSub").textContent = cur.faultSub;
+    document.getElementById("okSub").textContent = cur.okSub;
+    document.getElementById("poolFault").style.width = (cur.fault / 100) + "%";
+    document.getElementById("poolOk").style.width = (cur.ok / 100) + "%";
+    var alerts = cur.tp + cur.fp;
+    if (!cur.showAlert || alerts === 0) {
+      document.getElementById("alertN").textContent = "尚未标记";
+      document.getElementById("tpBar").style.width = "0%";
+      document.getElementById("fpBar").style.width = "0%";
+    } else {
+      document.getElementById("alertN").textContent = fmt(alerts) + " 次";
+      document.getElementById("tpBar").style.width = (cur.tp / alerts * 100) + "%";
+      document.getElementById("fpBar").style.width = (cur.fp / alerts * 100) + "%";
+    }
+    document.getElementById("rule").textContent = "规则不变：真正有故障时 90% 会标出；没有故障时 5% 会误标。";
+    document.getElementById("prev").disabled = step === 0;
+    document.getElementById("next").disabled = step === steps.length - 1;
+    var dotsEl = document.getElementById("dots");
+    dotsEl.innerHTML = "";
+    for (var d = 0; d < steps.length; d++) {
+      var dot = document.createElement("i");
+      if (d === step) dot.className = "on";
+      dotsEl.appendChild(dot);
+    }
+    var buttons = document.querySelectorAll(".mode");
+    for (var b = 0; b < buttons.length; b++) {
+      buttons[b].setAttribute("aria-pressed", buttons[b].getAttribute("data-mode") === mode ? "true" : "false");
+    }
+  }
+
+  document.getElementById("prev").addEventListener("click", function () { step -= 1; render(); });
+  document.getElementById("next").addEventListener("click", function () { step += 1; render(); });
+  var buttons = document.querySelectorAll(".mode");
+  for (var i = 0; i < buttons.length; i++) {
+    buttons[i].addEventListener("click", function () {
+      mode = this.getAttribute("data-mode");
+      step = 0;
+      render();
+    });
+  }
+  render();
+})();
+</script>
+</body>
+</html>
