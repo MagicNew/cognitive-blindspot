@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>你的朋友，为什么往往比你朋友更多？</title>
+<style>
+
+  :root {
+    --bg: #f4f1ea;
+    --ink: #1c1b19;
+    --muted: #5e5a53;
+    --card: #fffdf9;
+    --line: #e3ddd2;
+    --accent: #1e4d78;
+    --held: #0f6e56;
+    --reject: #b42318;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  main { max-width: 430px; margin: 0 auto; padding: 20px 16px 48px; }
+  .series { margin: 0 0 6px; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
+  h1 { margin: 0 0 12px; font-size: 24px; line-height: 1.35; font-weight: 700; }
+  h2 { margin: 28px 0 8px; font-size: 20px; line-height: 1.4; }
+  p { margin: 0 0 10px; }
+  .intro { color: #2c2a26; }
+  .demo {
+    margin-top: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 12px 16px;
+  }
+  .demo h2 { margin: 0 0 6px; }
+  .hint { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button {
+    font: inherit;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1px solid #cfc6b8;
+    background: #fff;
+    color: var(--ink);
+    padding: 8px 10px;
+  }
+  button:disabled { opacity: 0.4; }
+  .mode[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 650;
+  }
+  .stepmeta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .stepmeta strong { font-size: 16px; }
+  .stepmeta span { color: var(--muted); font-size: 13px; }
+  .caption { margin: 0 0 8px; min-height: 3.2em; }
+  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .nav button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 650; }
+  .status { margin: 0 0 12px; font-size: 14px; color: #3d3a34; }
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 0; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: #d5cec2; display: block; }
+  .dots i.on { background: var(--accent); }
+  details.sources {
+    margin-top: 26px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 4px 12px;
+  }
+  details.sources summary {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  details.sources ol { margin: 0 0 12px; padding-left: 1.2em; }
+  details.sources li { margin: 0 0 10px; font-size: 14px; line-height: 1.55; }
+  details.sources a { color: var(--accent); word-break: break-all; }
+  .quiz { margin-top: 8px; }
+  .quiz ol { padding-left: 1.3em; margin: 8px 0 0; }
+  .quiz li { margin: 0 0 12px; }
+  .note { color: var(--muted); font-size: 14px; }
+  table.mini { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 12px; }
+  table.mini th, table.mini td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: top; }
+  table.mini th { color: var(--muted); font-weight: 650; }
+  .fictional { font-size: 14px; color: var(--muted); }
+  a.back { color: var(--accent); font-size: 14px; text-decoration: none; }
+
+  
+
+  .graphwrap { margin: 4px 0 8px; }
+  svg.graph { width: 100%; height: auto; display: block; }
+  .legend { display: flex; flex-wrap: wrap; gap: 8px 12px; margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+  .legend span { display: inline-flex; align-items: center; gap: 5px; }
+  .sw { width: 10px; height: 10px; border-radius: 50%; display: inline-block; border: 1px solid #cfc6b8; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+  .card {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 8px;
+    background: #fff;
+    min-width: 0;
+  }
+  .card .who { font-size: 13px; color: var(--muted); }
+  .card .num { margin-top: 2px; font-size: 22px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+  .card .sub { margin-top: 2px; font-size: 13px; line-height: 1.4; color: #3d3a34; }
+  .card.hi { border-color: #b7d7cb; background: #f3faf7; }
+  .card.lo { border-color: #e4c7c2; background: #fdf6f5; }
+  table.mini td.num, table.mini th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.pick td { background: #eef4f8; font-weight: 650; }
+
+</style>
+</head>
+<body>
+<main>
+  <p class="series">认知盲区 · 每日拓展 · 2027-01-02</p>
+  <p style="margin:0 0 8px;"><a class="back" href="../">阅读目录</a></p>
+  <h1>你的朋友，为什么往往比你朋友更多？</h1>
+  <p class="intro">好友列表里，总会有人看起来圈子更大。这不一定说明你人缘差。沿着友谊关系看过去，朋友多的人更容易被看见，所以一个人的朋友，平均来说往往比这个人自己拥有更多朋友。下面是为了把机制看清楚而设的六人例子，不是某个真实公会的记录。</p>
+
+  <section class="demo" id="demo" data-step="0">
+    <h2>点着看：每个人和他的朋友</h2>
+    <p class="hint">用「上一步」「下一步」依次选中一个人，比较他自己的朋友数，和他的朋友平均有几个朋友。友谊按双向计算。</p>
+    <div class="stepmeta"><strong id="stepLabel"></strong><span id="stepCount"></span></div>
+    <p class="caption" id="caption"></p>
+    <div class="nav">
+      <button type="button" id="prev">上一步</button>
+      <button type="button" class="primary" id="next">下一步</button>
+    </div>
+    <div class="legend">
+      <span><i class="sw" style="background:#1e4d78;border-color:#1e4d78;"></i>当前选中</span>
+      <span><i class="sw" style="background:#0f6e56;border-color:#0f6e56;"></i>他的朋友</span>
+      <span><i class="sw" style="background:#fff;"></i>其他人</span>
+    </div>
+    <div class="graphwrap">
+      <svg class="graph" id="graph" viewBox="0 0 360 300" role="img" aria-label="六人友谊关系图"></svg>
+    </div>
+    <div class="cards">
+      <div class="card" id="cardSelf">
+        <div class="who" id="selfWho">自己的朋友数</div>
+        <div class="num" id="selfNum">—</div>
+        <div class="sub" id="selfSub">先看整张图</div>
+      </div>
+      <div class="card" id="cardFriends">
+        <div class="who" id="frWho">朋友的平均朋友数</div>
+        <div class="num" id="frNum">—</div>
+        <div class="sub" id="frSub">选中一人后显示</div>
+      </div>
+    </div>
+    <table class="mini" id="table"></table>
+    <p class="status" id="status"></p>
+    <div class="dots" id="dots"></div>
+    <p class="fictional" style="margin:8px 0 0;">示例关系，为说明机制而设，不是实测。</p>
+  </section>
+
+  <h2>沿着友谊看，朋友多的人会被多算几次</h2>
+  <p>费尔德在 1991 年指出的友谊悖论，比较的是两件事：一个人自己有几个朋友，以及他的朋友平均有几个朋友。例子里，甲有 5 个朋友，乙和丙各有 2 个，丁、戊、己各有 1 个。六个人平均每人 2 个朋友。</p>
+  <p>乙的朋友是甲和丙，他们分别有 5 个和 2 个朋友，平均 3.5，高于乙自己的 2。丁、戊、己各自只有甲这一个朋友，而甲有 5 个朋友。六个人里，五个人的朋友数少于自己朋友的平均朋友数。只有甲相反：甲有 5 个朋友，他的朋友平均只有 1.4 个。</p>
+  <p>原因是朋友多的人会出现在更多人的朋友名单里。乙、丙、丁、戊、己在看自己的朋友时，都会看到甲。丁只有一个朋友，除了甲，没有别人会把丁当作参照。按人计数，每人一票；沿着友谊计数，朋友多的人被重复看见。</p>
+  <p>把每个人「朋友的平均朋友数」再平均一次，得到 3.9，高于全体平均 2。若每个人的朋友数都相同，这个差距会消失。若朋友数不同，沿着友谊看到的平均朋友数会更高。至于是不是大多数人都少于自己朋友的平均，还和关系如何排列有关，现实友谊网络里常常如此，但不是对任意一张图都必然成立。</p>
+  <p>这也不等于「你的朋友数一定低于全体平均」。甲就高于全体平均。悖论比较的是一个人和他的朋友，不是每个人和全体平均。</p>
+  <p>这个偏差也可以被利用。克里斯塔基斯和福勒跟踪了哈佛学院 2009 年秋天的流感，共 744 名学生。随机选出的人的朋友，平均更靠近连接较多的位置。按医务人员的诊断，朋友组的疫情进程比随机组早 13.9 天。能更早看到苗头，和能无偏地代表全体，不是同一个目标：用朋友来估计整个群体时，朋友多的人会被过度代表。</p>
+  <p>它和「一部分对象没有进入样本」不同。这里人都在网络里。变的是计数方式：按人算，和按友谊算，权重不一样。</p>
+
+  <details class="sources">
+    <summary>参考来源</summary>
+    <ol>
+      <li>Scott L. Feld, “Why Your Friends Have More Friends Than You Do,” <em>American Journal of Sociology</em>, 1991, 96(6): 1464–1477。作者、年份、卷期和页码据 Crossref 核对。<a href="https://doi.org/10.1086/229693">https://doi.org/10.1086/229693</a></li>
+      <li>Wikipedia, “Friendship paradox”。说明费尔德 1991 年的观察、双向友谊的假设，以及朋友数不完全相同时，朋友的平均朋友数高于按人计算的平均朋友数；也说明「大多数人少于自己朋友的平均朋友数」并非对任意图都必然成立。<a href="https://en.wikipedia.org/wiki/Friendship_paradox">https://en.wikipedia.org/wiki/Friendship_paradox</a></li>
+      <li>Nicholas A. Christakis, James H. Fowler, “Social Network Sensors for Early Detection of Contagious Outbreaks,” <em>PLOS ONE</em>, 2010, 5(9): e12948。正文说明随机选出的人的朋友，其平均朋友数等于全体平均加上度数方差除以该平均；并报告 744 名学生中，朋友组按临床诊断比随机组早 13.9 天（95% 置信区间 9.9–16.6 天）。<a href="https://doi.org/10.1371/journal.pone.0012948">https://doi.org/10.1371/journal.pone.0012948</a>；全文 <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2939797/">https://pmc.ncbi.nlm.nih.gov/articles/PMC2939797/</a></li>
+    </ol>
+  </details>
+
+  <section class="quiz">
+    <h2>检验一下</h2>
+    <ol>
+      <li>另有四个人：A 分别与 B、C、D 是朋友，B、C、D 之间没有友谊。B 有几个朋友？B 的朋友平均有几个朋友？</li>
+      <li>在这个四人例子里，有几个人的朋友数少于自己朋友的平均朋友数？是哪几个人？</li>
+      <li>如果一个网络里每个人的朋友数都相同，按友谊关系看到的平均朋友数，还会不会高于按人计算的平均朋友数？为什么朋友多的人更容易出现在别人的朋友名单里？</li>
+    </ol>
+    <p class="note">请在聊天里作答。</p>
+  </section>
+</main>
+<script>
+(function () {
+  var people = {
+    jia: { name: "甲", x: 180, y: 58, d: 5 },
+    yi: { name: "乙", x: 78, y: 138, d: 2 },
+    bing: { name: "丙", x: 282, y: 138, d: 2 },
+    ding: { name: "丁", x: 62, y: 246, d: 1 },
+    wu: { name: "戊", x: 180, y: 258, d: 1 },
+    ji: { name: "己", x: 298, y: 246, d: 1 }
+  };
+  var edges = [["jia","yi"],["jia","bing"],["jia","ding"],["jia","wu"],["jia","ji"],["yi","bing"]];
+  var friends = {
+    jia: ["yi","bing","ding","wu","ji"],
+    yi: ["jia","bing"],
+    bing: ["jia","yi"],
+    ding: ["jia"],
+    wu: ["jia"],
+    ji: ["jia"]
+  };
+  var order = ["jia","yi","bing","ding","wu","ji"];
+  var steps = [
+    { id: null, label: "先看整张图", caption: "六个人，六条双向友谊。圆里的数字是这个人的朋友数。下一步开始，逐个选中一个人。" },
+    { id: "jia", label: "选中甲", caption: "甲有 5 个朋友。这 5 个人的朋友数是 2、2、1、1、1，平均 1.4。甲自己的朋友更多。" },
+    { id: "yi", label: "选中乙", caption: "乙有 2 个朋友：甲和丙。他们分别有 5 个和 2 个朋友，平均 3.5。乙少于自己朋友的平均。" },
+    { id: "bing", label: "选中丙", caption: "丙有 2 个朋友：甲和乙。平均同样是 3.5。丙少于自己朋友的平均。" },
+    { id: "ding", label: "选中丁", caption: "丁只有 1 个朋友，就是甲。甲有 5 个朋友。丁少于自己朋友的平均。" },
+    { id: "wu", label: "选中戊", caption: "戊只有 1 个朋友，就是甲。甲有 5 个朋友。戊少于自己朋友的平均。" },
+    { id: "ji", label: "选中己", caption: "己只有 1 个朋友，就是甲。甲有 5 个朋友。己少于自己朋友的平均。" },
+    { id: "all", label: "六个人放在一起", caption: "把每个人和自己的朋友比一比，再看两种平均有什么不同。朋友多的人，会出现在更多人的朋友名单里。" }
+  ];
+  var step = 0;
+
+  function avgFriends(id) {
+    var fs = friends[id];
+    var sum = 0;
+    fs.forEach(function (f) { sum += people[f].d; });
+    return sum / fs.length;
+  }
+  function fmt(n) {
+    return (Math.round(n * 10) / 10).toFixed(1).replace(/\.0$/, "");
+  }
+
+  function draw(selected) {
+    var svg = document.getElementById("graph");
+    var ns = "http://www.w3.org/2000/svg";
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+    var friendSet = {};
+    if (selected && selected !== "all") friends[selected].forEach(function (f) { friendSet[f] = true; });
+    edges.forEach(function (e) {
+      var a = people[e[0]], b = people[e[1]];
+      var line = document.createElementNS(ns, "line");
+      line.setAttribute("x1", a.x);
+      line.setAttribute("y1", a.y);
+      line.setAttribute("x2", b.x);
+      line.setAttribute("y2", b.y);
+      var hot = selected && selected !== "all" && (e[0] === selected || e[1] === selected);
+      line.setAttribute("stroke", hot ? "#1e4d78" : "#d5cec2");
+      line.setAttribute("stroke-width", hot ? "3" : "2");
+      svg.appendChild(line);
+    });
+    order.forEach(function (id) {
+      var p = people[id];
+      var g = document.createElementNS(ns, "g");
+      var c = document.createElementNS(ns, "circle");
+      c.setAttribute("cx", p.x);
+      c.setAttribute("cy", p.y);
+      c.setAttribute("r", 24);
+      var fill = "#fffdf9", stroke = "#cfc6b8", ink = "#1c1b19";
+      if (selected === id) { fill = "#1e4d78"; stroke = "#1e4d78"; ink = "#fff"; }
+      else if (friendSet[id]) { fill = "#0f6e56"; stroke = "#0f6e56"; ink = "#fff"; }
+      c.setAttribute("fill", fill);
+      c.setAttribute("stroke", stroke);
+      c.setAttribute("stroke-width", "2");
+      var name = document.createElementNS(ns, "text");
+      name.setAttribute("x", p.x);
+      name.setAttribute("y", p.y - 2);
+      name.setAttribute("text-anchor", "middle");
+      name.setAttribute("fill", ink);
+      name.setAttribute("font-size", "15");
+      name.setAttribute("font-weight", "700");
+      name.textContent = p.name;
+      var deg = document.createElementNS(ns, "text");
+      deg.setAttribute("x", p.x);
+      deg.setAttribute("y", p.y + 14);
+      deg.setAttribute("text-anchor", "middle");
+      deg.setAttribute("fill", ink);
+      deg.setAttribute("font-size", "12");
+      deg.textContent = String(p.d);
+      g.appendChild(c);
+      g.appendChild(name);
+      g.appendChild(deg);
+      svg.appendChild(g);
+    });
+  }
+
+  function renderTable(selected) {
+    var rows = "<tr><th>人</th><th class=\"num\">自己的朋友数</th><th class=\"num\">朋友的平均朋友数</th></tr>";
+    order.forEach(function (id) {
+      var cls = selected === id ? " class=\"pick\"" : "";
+      rows += "<tr" + cls + "><td>" + people[id].name + "</td><td class=\"num\">" + people[id].d + "</td><td class=\"num\">" + fmt(avgFriends(id)) + "</td></tr>";
+    });
+    document.getElementById("table").innerHTML = rows;
+  }
+
+  function render() {
+    var s = steps[step];
+    document.getElementById("stepLabel").textContent = s.label;
+    document.getElementById("stepCount").textContent = (step + 1) + " / " + steps.length;
+    document.getElementById("caption").textContent = s.caption;
+    draw(s.id);
+    renderTable(s.id);
+    var selfCard = document.getElementById("cardSelf");
+    var frCard = document.getElementById("cardFriends");
+    selfCard.className = "card";
+    frCard.className = "card";
+    if (!s.id) {
+      document.getElementById("selfWho").textContent = "全体平均朋友数";
+      document.getElementById("selfNum").textContent = "2";
+      document.getElementById("selfSub").textContent = "六个人各算一次";
+      document.getElementById("frWho").textContent = "朋友的平均朋友数";
+      document.getElementById("frNum").textContent = "—";
+      document.getElementById("frSub").textContent = "选中一人后显示";
+      document.getElementById("status").textContent = "圆里下面的数字是朋友数。";
+    } else if (s.id === "all") {
+      document.getElementById("selfWho").textContent = "全体平均朋友数";
+      document.getElementById("selfNum").textContent = "2";
+      document.getElementById("selfSub").textContent = "按人平均，每人一票";
+      document.getElementById("frWho").textContent = "各人朋友平均的平均";
+      document.getElementById("frNum").textContent = "3.9";
+      document.getElementById("frSub").textContent = "先算每个人的朋友平均，再平均";
+      document.getElementById("status").textContent = "对照表里，右边高于左边的，是自己的朋友数少于朋友平均的人。";
+    } else {
+      var p = people[s.id];
+      var af = avgFriends(s.id);
+      document.getElementById("selfWho").textContent = p.name + "自己的朋友数";
+      document.getElementById("selfNum").textContent = String(p.d);
+      document.getElementById("selfSub").textContent = friends[s.id].map(function (f) { return people[f].name; }).join("、");
+      document.getElementById("frWho").textContent = p.name + "的朋友平均朋友数";
+      document.getElementById("frNum").textContent = fmt(af);
+      document.getElementById("frSub").textContent = friends[s.id].map(function (f) { return people[f].name + " " + people[f].d; }).join("，");
+      if (p.d < af) {
+        selfCard.className = "card lo";
+        frCard.className = "card hi";
+        document.getElementById("status").textContent = p.name + "的朋友数少于自己朋友的平均朋友数。";
+      } else {
+        selfCard.className = "card hi";
+        frCard.className = "card lo";
+        document.getElementById("status").textContent = p.name + "的朋友数多于自己朋友的平均朋友数。";
+      }
+    }
+    document.getElementById("prev").disabled = step === 0;
+    document.getElementById("next").disabled = step === steps.length - 1;
+    var dots = document.getElementById("dots");
+    dots.innerHTML = "";
+    for (var i = 0; i < steps.length; i++) {
+      var d = document.createElement("i");
+      if (i === step) d.className = "on";
+      dots.appendChild(d);
+    }
+  }
+
+  document.getElementById("prev").addEventListener("click", function () {
+    if (step > 0) { step -= 1; render(); }
+  });
+  document.getElementById("next").addEventListener("click", function () {
+    if (step < steps.length - 1) { step += 1; render(); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
