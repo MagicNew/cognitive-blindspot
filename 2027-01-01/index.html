@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>确认收到了，为什么仍不能确定对方知道？</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --ink: #1c1b19;
+    --muted: #5e5a53;
+    --card: #fffdf9;
+    --line: #e3ddd2;
+    --accent: #1e4d78;
+    --held: #0f6e56;
+    --reject: #b42318;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--ink); }
+  body {
+    font-family: "Noto Sans CJK SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    font-size: 17px;
+    line-height: 1.65;
+  }
+  main { max-width: 430px; margin: 0 auto; padding: 20px 16px 48px; }
+  .series { margin: 0 0 6px; color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
+  h1 { margin: 0 0 12px; font-size: 24px; line-height: 1.35; font-weight: 700; }
+  h2 { margin: 28px 0 8px; font-size: 20px; line-height: 1.4; }
+  p { margin: 0 0 10px; }
+  .intro { color: #2c2a26; }
+  .demo {
+    margin-top: 18px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 12px 16px;
+  }
+  .demo h2 { margin: 0 0 6px; }
+  .hint { margin: 0 0 12px; color: var(--muted); font-size: 14px; line-height: 1.5; }
+  .modes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+  button {
+    font: inherit;
+    min-height: 48px;
+    border-radius: 12px;
+    border: 1px solid #cfc6b8;
+    background: #fff;
+    color: var(--ink);
+    padding: 8px 10px;
+  }
+  button:disabled { opacity: 0.4; }
+  .mode[aria-pressed="true"] {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+    font-weight: 650;
+  }
+  .stepmeta { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+  .stepmeta strong { font-size: 16px; }
+  .stepmeta span { color: var(--muted); font-size: 13px; }
+  .caption { margin: 0 0 8px; min-height: 3.2em; }
+  .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+  .nav button.primary { background: var(--accent); color: #fff; border-color: var(--accent); font-weight: 650; }
+  .status { margin: 0 0 12px; font-size: 14px; color: #3d3a34; }
+  .dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 0; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: #d5cec2; display: block; }
+  .dots i.on { background: var(--accent); }
+  details.sources {
+    margin-top: 26px;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 4px 12px;
+  }
+  details.sources summary {
+    min-height: 48px;
+    display: flex;
+    align-items: center;
+    font-weight: 650;
+    cursor: pointer;
+  }
+  details.sources ol { margin: 0 0 12px; padding-left: 1.2em; }
+  details.sources li { margin: 0 0 10px; font-size: 14px; line-height: 1.55; }
+  details.sources a { color: var(--accent); word-break: break-all; }
+  .quiz { margin-top: 8px; }
+  .quiz ol { padding-left: 1.3em; margin: 8px 0 0; }
+  .quiz li { margin: 0 0 12px; }
+  .note { color: var(--muted); font-size: 14px; }
+  table.mini { width: 100%; border-collapse: collapse; font-size: 13px; margin: 4px 0 12px; }
+  table.mini th, table.mini td { border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left; vertical-align: top; }
+  table.mini th { color: var(--muted); font-weight: 650; }
+  .fictional { font-size: 14px; color: var(--muted); }
+  a.back { color: var(--accent); font-size: 14px; text-decoration: none; }
+
+  .camps { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 8px 0; }
+  .camp {
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    padding: 10px 8px;
+    background: #fff;
+    min-width: 0;
+  }
+  .camp .who { font-size: 13px; color: var(--muted); }
+  .camp .know { margin-top: 4px; font-size: 15px; font-weight: 700; line-height: 1.35; }
+  .camp .why { margin-top: 4px; font-size: 13px; line-height: 1.45; color: #3d3a34; }
+  .camp.sure { border-color: #b7d7cb; background: #f3faf7; }
+  .camp.unsure { border-color: #e4c7c2; background: #fdf6f5; }
+  .camp.wait { border-color: var(--line); background: #fff; }
+  .valley {
+    margin: 8px 0;
+    border-radius: 12px;
+    background: #f7f3eb;
+    padding: 8px 10px;
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .msgs { list-style: none; margin: 8px 0 0; padding: 0; }
+  .msgs li {
+    display: grid;
+    grid-template-columns: 5.6em 1fr;
+    gap: 8px;
+    align-items: start;
+    border-top: 1px solid var(--line);
+    padding: 7px 0;
+    font-size: 14px;
+    line-height: 1.4;
+  }
+  .msgs .dir { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .msgs li.lost { color: var(--reject); }
+  .msgs li.lost .dir { color: var(--reject); }
+  .tag {
+    display: inline-block;
+    margin-left: 4px;
+    font-size: 12px;
+    border-radius: 999px;
+    padding: 0 6px;
+    border: 1px solid currentColor;
+  }
+</style>
+</head>
+<body>
+<main>
+  <p class="series">认知盲区 · 每日拓展 · 2027-01-01</p>
+  <p style="margin:0 0 8px;"><a class="back" href="../">阅读目录</a></p>
+  <h1>确认收到了，为什么仍不能确定对方知道？</h1>
+  <p class="intro">一边提出约定，另一边回了确认，确认也到了。收到确认的一方知道对方收到了上一条。发出确认的一方，却还不知道这份确认有没有送到。下面的往来是为了把机制看清楚而设的例子，不是某次真实连接的记录。</p>
+
+  <section class="demo" id="demo" data-mode="arrive" data-step="0">
+    <h2>点着看：确认一轮接一轮</h2>
+    <p class="hint">先选「最后一封送到」或「最后一封丢失」，再用「上一步」「下一步」看每一封之后，谁确定、谁不确定。</p>
+    <div class="modes">
+      <button type="button" class="mode" data-mode="arrive" aria-pressed="true">最后一封送到</button>
+      <button type="button" class="mode" data-mode="lost" aria-pressed="false">最后一封丢失</button>
+    </div>
+    <div class="stepmeta"><strong id="stepLabel"></strong><span id="stepCount"></span></div>
+    <p class="caption" id="caption"></p>
+    <div class="nav">
+      <button type="button" id="prev">上一步</button>
+      <button type="button" class="primary" id="next">下一步</button>
+    </div>
+    <div class="camps">
+      <div class="camp" id="campA">
+        <div class="who">将军甲</div>
+        <div class="know" id="knowA"></div>
+        <div class="why" id="whyA"></div>
+      </div>
+      <div class="camp" id="campB">
+        <div class="who">将军乙</div>
+        <div class="know" id="knowB"></div>
+        <div class="why" id="whyB"></div>
+      </div>
+    </div>
+    <p class="valley" id="valley"></p>
+    <ol class="msgs" id="msgs"></ol>
+    <p class="status" id="status"></p>
+    <div class="dots" id="dots"></div>
+    <p class="fictional" style="margin:8px 0 0;">示例往来，为说明机制而设，不是实测。</p>
+  </section>
+
+  <h2>确认有用，但不确定会换边</h2>
+  <p>两支军队必须同时进攻。他们只能派信使穿过可能被截住的地带。要解决的不是「时间能不能送到」，而是：消息可能丢失时，双方能不能都确定对方已经同意。</p>
+  <p>甲派出「明早九点进攻」，信使到了。乙知道了时间。甲没有回音，无法区分信使到达和信使被截，所以甲不能确定乙已经知道。</p>
+  <p>乙回确认，确认也到了。甲知道乙收到了原消息。乙却不知道这份确认有没有到甲那里。不确定没有消失，只是换到了刚刚发出最后一封的一方。</p>
+  <p>甲再确认自己收到了乙的确认。这封到了以后，乙知道甲收到了确认，甲又不知道这第三封有没有到。每多一轮，都是这样换边。</p>
+
+  <h2>最后一封决定了能不能保证</h2>
+  <p>设想双方按收到的消息决定攻不进攻，并且在消息都送到时双方都会进攻。看最后一封成功送到的消息。发出它的一方看不见它有没有送到。送到和没送到，这一方已经看到的过程一样。如果送到时他决定进攻，没送到时他仍会这样决定。</p>
+  <p>对方如果没收到这最后一封，看到的过程变了，可能因此不进攻。于是可能一边进攻、一边不进攻。再加一轮确认，只是制造一封新的最后一封，它仍然可能丢失。</p>
+  <table class="mini">
+    <thead><tr><th>刚发生的事</th><th>因此确定的一方</th><th>仍不确定的一方</th></tr></thead>
+    <tbody>
+      <tr><td>进攻时间送到乙</td><td>乙知道时间</td><td>甲不知道信使有没有到</td></tr>
+      <tr><td>乙的确认送到甲</td><td>甲知道乙收到了</td><td>乙不知道确认有没有到</td></tr>
+      <tr><td>甲的再确认送到乙</td><td>乙知道甲收到了确认</td><td>甲不知道这封有没有到</td></tr>
+    </tbody>
+  </table>
+
+  <h2>不能保证，不等于不能提高把握</h2>
+  <p>双方都知道，并且都知道对方知道，这样一层一层下去的状态，叫共同知识。消息可能丢失时，有限次确认到不了这里。</p>
+  <p>这不是说确认没有用。多派信使可以降低全部被截的机会，把配合的把握提得很高。把握再高，也还不是确定。如果通道保证信使不会丢，发出的一方知道消息会到达，一封消息就够，再追加确认没有帮助。</p>
+  <p>读回执也是一条可能丢失的消息。它能告诉收到回执的一方发生了什么，不能让发出回执的一方仅凭自己发出了回执，就确定对方已经看到回执。</p>
+  <p>网络课程里常用两军问题说明：在可能丢消息的连接上，TCP 不能保证两端对连接状态的认识完全一致。确认和重传可以降低不一致的机会。这和有限次确认之后双方都确定，不是一回事。</p>
+  <p>两军问题里，双方都想配合，麻烦来自消息可能丢失。拜占庭将军问题还要考虑有的参与者会说谎。这里只讲前一个。</p>
+  <p>还有限定。「不能确定」不等于「这次一定没送到」。某一封完全可能送到了。发出它的一方，只是没有办法仅凭自己这边看到的过程，把送到和没送到区分开。</p>
+
+  <details class="sources">
+    <summary>参考来源</summary>
+    <ol>
+      <li>Wikipedia, “Two Generals' Problem”。页面说明双方只能通过可能被截获的信使协调行动；确认也可能丢失，无论确认多少轮，都不能保证双方都确定对方已经同意。页面给出最后一封消息的论证，并写到多派信使可以提高把握但不能得到确定；通道可靠时，一封消息就够。页面记载该问题最早由 Akkoyunlu、Ekanadham 和 Huber 在 1975 年发表，Jim Gray 在 1978 年把它称为 Two Generals Paradox。<a href="https://en.wikipedia.org/wiki/Two_Generals%27_Problem" rel="noopener noreferrer">维基百科：Two Generals' Problem</a></li>
+      <li>维基百科，“两军问题”。中文页说明：两军必须同时进攻，确认消息同样可能丢失，无论确认几次，双方都无法确保已与对方达成共识。<a href="https://zh.wikipedia.org/zh-cn/%E4%B8%A4%E5%86%9B%E9%97%AE%E9%A2%98" rel="noopener noreferrer">维基百科：两军问题</a></li>
+      <li>E. A. Akkoyunlu, K. Ekanadham, R. V. Huber, “Some constraints and tradeoffs in the design of network communications,” ACM SIGOPS Operating Systems Review, 1975, 9(5): 67–74。篇名、作者、年份和卷期据 Crossref 核对。Crossref 摘要没有复述两军问题的正文。该文最早提出此问题，依据中英文维基百科的记载；本文没有打开 1975 年论文全文。<a href="https://doi.org/10.1145/1067629.806523" rel="noopener noreferrer">doi:10.1145/1067629.806523</a></li>
+      <li>Joseph Y. Halpern, Yoram Moses, “Knowledge and common knowledge in a distributed environment,” Journal of the ACM, 1990, 37(3): 549–587。作者、年份和卷期据 Crossref 核对。英文维基百科把该文列为「没有任何算法能保证防止一方进攻而另一方不进攻」的依据。本文没有打开这篇论文全文。<a href="https://doi.org/10.1145/79147.79161" rel="noopener noreferrer">doi:10.1145/79147.79161</a></li>
+      <li>Leslie Lamport, Robert Shostak, Marshall Pease, “The Byzantine Generals Problem,” ACM Transactions on Programming Languages and Systems, 1982, 4(3): 382–401。作者、年份和卷期据 Crossref 核对。英文维基百科注明两军问题有时也被称为 Chinese Generals Problem，并指向该文。本文没有打开这篇论文全文。<a href="https://doi.org/10.1145/357172.357176" rel="noopener noreferrer">doi:10.1145/357172.357176</a></li>
+    </ol>
+  </details>
+
+  <h2 class="quiz">检验一下</h2>
+  <p class="note">请在聊天里作答。</p>
+  <ol>
+    <li>甲派出「明早九点进攻」，信使到达了乙。这时甲能不能确定乙已经知道进攻时间？甲缺少的是哪一条信息？</li>
+    <li>乙的确认到达了甲。这时乙能不能确定甲已经收到这份确认？如果乙因此不敢单独进攻，他担心的是什么？</li>
+    <li>在信使可能被截的前提下，把确认再多来回几次，能不能让双方都确定对方会一起进攻？如果信使保证不会被截，还需不需要这样一轮接一轮的确认？</li>
+  </ol>
+</main>
+<script>
+(function () {
+  var steps = [
+    {
+      label: "还没派出信使",
+      caption: "两边同意要一起进攻，但还没约定时间。中间这条路可能截住信使。",
+      valley: "山谷里还没有信使。",
+      status: "谁也不知道对方是否已经知道一个具体时间。",
+      a: { tone: "wait", know: "还不知道时间", why: "时间还没提出。" },
+      b: { tone: "wait", know: "还不知道时间", why: "还没有收到任何消息。" },
+      msgs: []
+    },
+    {
+      label: "甲派出进攻时间",
+      caption: "甲派出「明早九点进攻」。假设这封到了乙。乙知道了时间。",
+      valley: "第一封：甲 → 乙，「明早九点进攻」。送到了。",
+      status: "乙看见了这封信。甲看不见信使有没有穿过山谷。",
+      a: { tone: "unsure", know: "不确定乙是否知道", why: "没有回音，无法区分送到和被截。" },
+      b: { tone: "sure", know: "知道进攻时间", why: "这封信已经到了乙这里。" },
+      msgs: [{ dir: "甲 → 乙", text: "明早九点进攻", lost: false }]
+    },
+    {
+      label: "乙送回确认",
+      caption: "乙派回确认：「我收到了，明早九点进攻。」假设确认到了甲。",
+      valley: "第二封：乙 → 甲，确认收到进攻时间。送到了。",
+      status: "甲现在知道乙收到了原消息。乙看不见这份确认有没有到。",
+      a: { tone: "sure", know: "知道乙收到了", why: "乙的确认已经到了甲这里。" },
+      b: { tone: "unsure", know: "不确定确认是否到达", why: "没有对确认的回音，无法区分送到和被截。" },
+      msgs: [
+        { dir: "甲 → 乙", text: "明早九点进攻", lost: false },
+        { dir: "乙 → 甲", text: "我收到了，明早九点进攻", lost: false }
+      ]
+    },
+    {
+      label: "甲再确认一次",
+      captionArrive: "甲再派一封，确认自己收到了乙的确认。假设这封也到了乙。",
+      captionLost: "甲再派一封，确认自己收到了乙的确认。这一边，这最后一封丢了，乙没有收到。",
+      valleyArrive: "第三封：甲 → 乙，确认收到了乙的确认。送到了。",
+      valleyLost: "第三封：甲 → 乙，确认收到了乙的确认。丢失了。",
+      statusArrive: "乙现在知道甲收到了确认。甲看不见这第三封有没有到。",
+      statusLost: "乙没收到第三封，仍停在上一步：不知道自己的确认有没有到甲。甲这边看到的，和第三封送到时一样。",
+      aArrive: { tone: "unsure", know: "不确定第三封是否到达", why: "发出了第三封，但没有看见它有没有送到。" },
+      bArrive: { tone: "sure", know: "知道甲收到了确认", why: "甲的再确认已经到了乙这里。" },
+      aLost: { tone: "unsure", know: "不确定第三封是否到达", why: "发出了第三封。送到和丢失，甲看到的过程一样。" },
+      bLost: { tone: "unsure", know: "仍不确定确认是否到达", why: "第三封没到，乙没有得到新的消息。" },
+      msgsArrive: [
+        { dir: "甲 → 乙", text: "明早九点进攻", lost: false },
+        { dir: "乙 → 甲", text: "我收到了，明早九点进攻", lost: false },
+        { dir: "甲 → 乙", text: "我收到了你的确认", lost: false }
+      ],
+      msgsLost: [
+        { dir: "甲 → 乙", text: "明早九点进攻", lost: false },
+        { dir: "乙 → 甲", text: "我收到了，明早九点进攻", lost: false },
+        { dir: "甲 → 乙", text: "我收到了你的确认", lost: true }
+      ]
+    }
+  ];
+
+  var demo = document.getElementById("demo");
+  var mode = "arrive";
+  var step = 0;
+
+  function current() {
+    var s = steps[step];
+    var lost = mode === "lost" && step === 3;
+    return {
+      label: s.label,
+      caption: step === 3 ? (lost ? s.captionLost : s.captionArrive) : s.caption,
+      valley: step === 3 ? (lost ? s.valleyLost : s.valleyArrive) : s.valley,
+      status: step === 3 ? (lost ? s.statusLost : s.statusArrive) : s.status,
+      a: step === 3 ? (lost ? s.aLost : s.aArrive) : s.a,
+      b: step === 3 ? (lost ? s.bLost : s.bArrive) : s.b,
+      msgs: step === 3 ? (lost ? s.msgsLost : s.msgsArrive) : s.msgs
+    };
+  }
+
+  function paintCamp(id, data) {
+    var el = document.getElementById(id);
+    el.className = "camp " + data.tone;
+    document.getElementById(id === "campA" ? "knowA" : "knowB").textContent = data.know;
+    document.getElementById(id === "campA" ? "whyA" : "whyB").textContent = data.why;
+  }
+
+  function render() {
+    var s = current();
+    demo.setAttribute("data-mode", mode);
+    demo.setAttribute("data-step", String(step));
+    document.getElementById("stepLabel").textContent = s.label;
+    document.getElementById("stepCount").textContent = (step + 1) + " / " + steps.length;
+    document.getElementById("caption").textContent = s.caption;
+    document.getElementById("valley").textContent = s.valley;
+    document.getElementById("status").textContent = s.status;
+    paintCamp("campA", s.a);
+    paintCamp("campB", s.b);
+    var list = document.getElementById("msgs");
+    list.innerHTML = "";
+    s.msgs.forEach(function (m, i) {
+      var li = document.createElement("li");
+      if (m.lost) li.className = "lost";
+      var dir = document.createElement("span");
+      dir.className = "dir";
+      dir.textContent = (i + 1) + " · " + m.dir;
+      var text = document.createElement("span");
+      text.textContent = m.text;
+      if (m.lost) {
+        var tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = "丢失";
+        text.appendChild(tag);
+      } else {
+        var ok = document.createElement("span");
+        ok.className = "tag";
+        ok.textContent = "送到";
+        text.appendChild(ok);
+      }
+      li.appendChild(dir);
+      li.appendChild(text);
+      list.appendChild(li);
+    });
+    document.getElementById("prev").disabled = step === 0;
+    document.getElementById("next").disabled = step === steps.length - 1;
+    var dots = document.getElementById("dots");
+    dots.innerHTML = "";
+    for (var i = 0; i < steps.length; i++) {
+      var d = document.createElement("i");
+      if (i === step) d.className = "on";
+      dots.appendChild(d);
+    }
+    document.querySelectorAll(".mode").forEach(function (btn) {
+      btn.setAttribute("aria-pressed", btn.getAttribute("data-mode") === mode ? "true" : "false");
+    });
+  }
+
+  document.getElementById("prev").addEventListener("click", function () {
+    if (step > 0) { step -= 1; render(); }
+  });
+  document.getElementById("next").addEventListener("click", function () {
+    if (step < steps.length - 1) { step += 1; render(); }
+  });
+  document.querySelectorAll(".mode").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      mode = btn.getAttribute("data-mode");
+      if (mode === "lost") step = steps.length - 1;
+      render();
+    });
+  });
+  render();
+})();
+</script>
+</body>
+</html>
